@@ -22,7 +22,8 @@ const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const MOVE = LinearTransition.duration(200).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
 const LEAVE = FadeOut.duration(150).reduceMotion(ReduceMotion.System);
 
-const saved = w => new Date(w.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+// Con espacio no separable: "1 dic" no se parte entre dos líneas
+const saved = w => new Date(w.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace(/ /g, ' ');
 
 // Panel vino detrás de la fila: el ícono crece y se aclara mientras se desliza
 function DeleteAction({ progress }) {
@@ -41,9 +42,9 @@ function DeleteAction({ progress }) {
   );
 }
 
-// Una fila: tocarla abre el vino; deslizarla a la izquierda (o el ícono) pide confirmar el borrado.
-// `onDelete` resuelve true si se borró; si se cancela, la fila regresa sola.
-function WineRow({ w, first, onOpen, onDelete }) {
+// Una fila: tocarla abre el vino; su botón de tarjeta abre la tarjeta de decisión; deslizarla a la izquierda (o el
+// ícono) pide confirmar el borrado. `onDelete` resuelve true si se borró; si se cancela, la fila regresa sola.
+function WineRow({ w, first, onOpen, onDecision, onDelete }) {
   const swipe = useRef(null);
   const v = wineView(w); // "Sin laboratorio": su probabilidad de premium en lugar de la calificación
   const label = wineLabel(w);
@@ -64,8 +65,11 @@ function WineRow({ w, first, onOpen, onDelete }) {
           <Pressable onPress={() => onOpen(w)} android_ripple={RIPPLE}
             accessibilityRole="button" accessibilityLabel={`${label}, ${v.a11y}, ${meta}`}
             accessibilityHint="Abre el vino en Analizar"
-            accessibilityActions={[{ name: 'delete', label: 'Borrar' }]}
-            onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'delete') onDelete(w); }}
+            accessibilityActions={[{ name: 'decision', label: 'Tarjeta de decisión' }, { name: 'delete', label: 'Borrar' }]}
+            onAccessibilityAction={e => {
+              if (e.nativeEvent.actionName === 'decision') onDecision(w);
+              if (e.nativeEvent.actionName === 'delete') onDelete(w);
+            }}
             style={({ pressed }) => ({
               flex: 1, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingLeft: 16,
               backgroundColor: ios && pressed ? C.cream : 'transparent',
@@ -82,9 +86,18 @@ function WineRow({ w, first, onOpen, onDelete }) {
               <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted }}>{meta}</Text>
             </View>
           </Pressable>
+          <Pressable onPress={() => onDecision(w)} android_ripple={RIPPLE_ROUND} accessibilityRole="button"
+            accessibilityLabel={`Tarjeta de decisión de ${label}`}
+            style={({ pressed }) => ({
+              width: 60, minHeight: 48, borderRadius: R.sm, marginLeft: 4, alignItems: 'center', justifyContent: 'center', gap: 2,
+              backgroundColor: ios && pressed ? C.cream : 'transparent',
+            })}>
+            <Icon name="decision" size={20} color={C.wine} />
+            <Text style={{ fontFamily: F.bodySb, fontSize: 12, color: C.wine }}>Tarjeta</Text>
+          </Pressable>
           <Pressable onPress={() => onDelete(w)} android_ripple={RIPPLE_ROUND} accessibilityRole="button" accessibilityLabel={`Borrar ${label}`}
             style={({ pressed }) => ({
-              width: 48, height: 48, borderRadius: 24, marginHorizontal: 6, alignItems: 'center', justifyContent: 'center',
+              width: 48, height: 48, borderRadius: 24, marginRight: 6, alignItems: 'center', justifyContent: 'center',
               backgroundColor: ios && pressed ? C.cream : 'transparent',
             })}>
             <Icon name="trash" size={20} color={C.muted} />
@@ -96,7 +109,7 @@ function WineRow({ w, first, onOpen, onDelete }) {
 }
 
 // La tarjeta de Mis vinos: orden arriba (con dos o más vinos) y las filas
-export function WineList({ history, onOpen, onDelete, empty, emptyAction }) {
+export function WineList({ history, onOpen, onDecision, onDelete, empty, emptyAction }) {
   const [sort, setSort] = useState('date');
   useEffect(() => { loadSort().then(setSort); }, []);
   const choose = by => { setSort(by); saveSort(by); };
@@ -119,7 +132,7 @@ export function WineList({ history, onOpen, onDelete, empty, emptyAction }) {
         </View>
       )}
       <View style={{ borderTopWidth: history.length > 1 ? 1 : 0, borderTopColor: C.line }}>
-        {sortWines(history, sort).map((w, i) => <WineRow key={w.id} w={w} first={i === 0} onOpen={onOpen} onDelete={onDelete} />)}
+        {sortWines(history, sort).map((w, i) => <WineRow key={w.id} w={w} first={i === 0} onOpen={onOpen} onDecision={onDecision} onDelete={onDelete} />)}
       </View>
     </Card>
   );

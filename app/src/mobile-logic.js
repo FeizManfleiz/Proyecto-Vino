@@ -34,5 +34,14 @@ export function wineTitle(base, edited) {
   return edited ? `${name} · con cambios` : name;
 }
 
+// Foto del análisis al abrir o guardar un vino. Mientras no cambie nada (laboratorio, tipo, variedad ni descriptores), el
+// análisis ES ese vino guardado: la tarjeta de decisión puede registrar la decisión en él.
+export const analysisSnapshot = ({ values, type, variedad, marcados }) => ({
+  values: values.map(String), type: type ?? null, variedad, marcados: [...marcados].sort(),
+});
+const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+export const sameSnapshot = (a, b) => !!a && !!b && a.type === b.type && a.variedad === b.variedad
+  && sameList(a.values, b.values) && sameList(a.marcados, b.marcados);
+
 // Lo que subiría la calificación aplicando todas las recomendaciones ("Hasta +X pts")
 export const potentialGain = recs => recs.reduce((s, k) => s + k.gain, 0);

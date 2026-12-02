@@ -39,7 +39,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "train": "node train.js wine.csv",
-    "test": "node check.js && node check-sensorial.js"
+    "test": "node check.js && node check-sensorial.js && node check-decision.js"
   },
   "private": true
 }

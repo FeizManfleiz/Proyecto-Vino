@@ -108,4 +108,16 @@ assert.strictEqual(potentialGain([]), 0);
 assert.strictEqual(potentialGain([{ gain: 0.5 }, { gain: 0.25 }]), 0.75);
 assert.ok(Math.abs(potentialGain(recs) - recs.reduce((s, k) => s + k.gain, 0)) < 1e-12, 'la misma suma que mostraba la tarjeta de mejoras');
 
+// Tarjeta de decisión: el análisis sigue siendo el vino abierto o guardado sólo mientras no cambie nada
+const { analysisSnapshot, sameSnapshot } = require('./src/mobile-logic.js');
+const foto = { values: ['7.4', '0.7'], type: undefined, variedad: 'MA', marcados: new Set(['sedoso', 'final_largo']) };
+const abierto = analysisSnapshot(foto);
+assert.ok(sameSnapshot(abierto, analysisSnapshot({ ...foto, marcados: new Set(['final_largo', 'sedoso']) })), 'el orden de marcado no importa');
+assert.ok(sameSnapshot(abierto, analysisSnapshot({ ...foto, values: [7.4, 0.7] })), 'números o texto: lo mismo');
+assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, values: ['7.4', '0.71'] })), 'otro valor de laboratorio');
+assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, type: 1 })), 'otro tipo de vino');
+assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, variedad: 'CS' })), 'otra variedad');
+assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, marcados: new Set(['sedoso']) })), 'un descriptor menos');
+assert.ok(!sameSnapshot(null, abierto) && !sameSnapshot(abierto, null), 'sin vino abierto');
+
 console.log('OK', red.quality.toFixed(2), white.quality.toFixed(2), 'RC', rc.quality.toFixed(2), rc.tier.name, '· rangos', rows.length, 'vinos');

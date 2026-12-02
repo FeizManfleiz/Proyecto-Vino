@@ -15,6 +15,13 @@ export async function saveWine(email, item) {
   return list;
 }
 
+// Cambia campos de un vino guardado sin tocar el resto (p. ej. `decision`, la decisión de Sergio en la tarjeta)
+export async function updateWine(email, id, patch) {
+  const list = (await loadHistory(email)).map(w => (w.id === id ? { ...w, ...patch } : w));
+  await AsyncStorage.setItem(key(email), JSON.stringify(list));
+  return list;
+}
+
 export async function removeWine(email, id) {
   const list = (await loadHistory(email)).filter(w => w.id !== id);
   await AsyncStorage.setItem(key(email), JSON.stringify(list));
