@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Container, H, Kicker, P, Segmented, TextLink } from './components';
+import { Entrada, useEnVista } from './lotes-motion';
 import { CargarEjemplos, cuenta, EjemplosAviso, LoteCard, LoteDetalle, NuevoLote, useLotes } from './lotes-ui';
 import { destinosTexto, MapaParcelas, ParcelaCard, useParcelas } from './parcelas-ui';
 import { C, F, R } from './theme';
@@ -44,8 +45,10 @@ export function BodegaSection({ bodega, wide, irA, subir, ...acciones }) {
 function Lotes({ bodega, wide, irA, loteId, onLote, acciones }) {
   const [nuevo, setNuevo] = useState(false);
   const detalleRef = useRef(null);
+  const { ref, visto } = useEnVista(0.02);
   // Si el detalle ya se recorrió, el lote nuevo se abre desde su inicio
-  const elegir = l => { onLote(l); if (wide && detalleRef.current?.getBoundingClientRect().top < 80) irA(detalleRef); };
+  const alInicio = () => { if (detalleRef.current?.getBoundingClientRect().top < 80) irA(detalleRef); };
+  const elegir = l => { onLote(l); if (wide) alInicio(); };
   const rs = useLotes(bodega);
   const r = rs.find(x => x.lote.id === loteId) ?? (wide ? rs[0] : null);
   const crear = (
@@ -65,15 +68,15 @@ function Lotes({ bodega, wide, irA, loteId, onLote, acciones }) {
     );
   }
   const lista = (
-    <View style={{ gap: 16 }}>
+    <View ref={ref} style={{ gap: 16 }}>
       {nuevo ? crear : <Button kind="outline" icon="plus" label="Crear un lote" onPress={() => setNuevo(true)} />}
-      {rs.map(x => <LoteCard key={x.lote.id} r={x} selected={wide && x === r} onPress={elegir} />)}
+      {rs.map((x, i) => <Entrada key={x.lote.id} clave={x.lote.id} i={i} ver={visto}><LoteCard r={x} selected={wide && x === r} onPress={elegir} /></Entrada>)}
       {bodega.hayEjemplos ? null : <CargarEjemplos bodega={bodega} />}
     </View>
   );
-  const detalle = r ? <LoteDetalle key={r.lote.id} r={r} bodega={bodega} onBorrado={() => onLote(null)} {...acciones} /> : null;
+  const detalle = r ? <LoteDetalle key={r.lote.id} r={r} bodega={bodega} onBorrado={() => onLote(null)} onEmbotellado={alInicio} {...acciones} /> : null;
   if (!wide) {
-    return detalle ? <View><TextLink back label="Todos los lotes" onPress={() => onLote(null)} />{detalle}</View> : lista;
+    return detalle ? <View ref={detalleRef}><TextLink back label="Todos los lotes" onPress={() => onLote(null)} />{detalle}</View> : lista;
   }
   return (
     <View style={{ flexDirection: 'row', gap: 24 }}>
@@ -104,7 +107,7 @@ function Parcelas({ bodega, wide, irA, onLote }) {
           <MapaParcelas resumenes={resumenes} seleccion={sel} onSelect={elegir} />
         </Card>
         <View style={{ flex: wide ? 6 : undefined }} accessibilityLiveRegion="polite">
-          <ParcelaCard key={sel} r={r} bodega={bodega} onLote={onLote} editando={editando === sel} onEditar={setEditando} />
+          <Entrada key={sel}><ParcelaCard r={r} bodega={bodega} onLote={onLote} editando={editando === sel} onEditar={setEditando} /></Entrada>
         </View>
       </View>
       <Comparar resumenes={resumenes} sel={sel} onSelect={id => { elegir(id); irA(arriba); }} wide={wide} />

@@ -1,14 +1,16 @@
 // Parcelas P1 a P6 (web y celular): el mapa que se toca, el resumen de una parcela (en el celular va en la hoja; en la web,
 // al lado del mapa) y su tarjeta, donde se edita la clase de suelo. Los datos salen de resumenParcela() (lotes-core.js).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Animated, { cubicBezier, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { decisionDeVino } from './analysis';
 import { tick } from './cata-ui';
 import { Button, Card, Field, Icon, RIPPLE } from './components';
 import { DESTINOS, ORDEN_DESTINOS } from './decision-core';
 import { Notice } from './decision-ui';
-import { centro, DEFINICION_PROVISIONAL, ESTADOS, MAPA, resumenParcela, VARIEDADES, zona } from './lotes-core';
+import { centro, DEFINICION_PROVISIONAL, ESTADOS, MAPA, perimetro, resumenParcela, VARIEDADES, zona } from './lotes-core';
+import { EASE_OUT, EASE_TRAZO, RESORTE, useEnVista, usePrimeraVez, useSinMovimiento } from './lotes-motion';
 import { Cifra, cuenta, Ejemplo, useDespliegue, useGuardar } from './lotes-ui';
 import { C, F, web } from './theme';
 
@@ -34,32 +36,96 @@ export function destinosTexto(conteo) {
 
 // ---------- Mapa ----------
 const BORDE = 2.5;
-
-
-// Una parcela dibujada en su propio recuadro (así cada una se podrá mover sola). No recibe toques: los toma su zona.
-function Forma({ pts, k, fill, stroke }) {
-  const xs = pts.map(p => p[0] * k);
-  const ys = pts.map(p => p[1] * k);
-  const [x0, y0] = [Math.min(...xs) - BORDE, Math.min(...ys) - BORDE];
-  const [w, h] = [Math.max(...xs) - x0 + BORDE, Math.max(...ys) - y0 + BORDE];
-  return (
-    <Svg width={w} height={h} style={{ position: 'absolute', left: x0, top: y0, pointerEvents: 'none' }}>
-      <Polygon points={pts.map(([x, y]) => `${(x * k - x0).toFixed(1)},${(y * k - y0).toFixed(1)}`).join(' ')} fill={fill} stroke={stroke} strokeWidth={BORDE} strokeLinejoin="round" />
-    </Svg>
-  );
-}
+const [T_TRAZO, DESFASE] = [300, 60]; // al verse por primera vez, los contornos se dibujan uno tras otro
+const Trazo = Animated.createAnimatedComponent(Path);
+const CURVA = cubicBezier(0.23, 1, 0.32, 1);
 
 // Lo que dice cada parcela en el mapa, y con palabras para lectores de pantalla
-const corto = r => (r.premium == null ? null : `${r.ejemplo ? 'Ej. ' : ''}${r.premium} %`);
+const corto = r => (r.premium == null ? null : `${r.ejemplo ? 'Ej. ' : ''}${r.premium} %`);
 const vozParcela = r => [
   `Parcela ${r.parcela.id}`, r.n ? cuenta(r.n, 'lote', 'lotes') : 'sin lotes', r.ejemplo && 'de ejemplo',
   r.premium != null && `${r.premium} % premium en promedio`, r.alertas > 0 && 'con una fermentación que revisar',
 ].filter(Boolean).join(', ');
 
-// Se toca toda la forma: la zona es un rectángulo girado como el terreno, de al menos 48 px por lado.
+// Una parcela: su terreno en un recuadro propio y su zona de toque, que es toda la forma (un rectángulo girado como el
+// terreno, de al menos 48 px por lado). Al elegirla se pinta de vino y se levanta con resorte; debajo queda su huella.
+// `dibujo`: 'espera' | 'traza' | 'listo'. Se puede tocar desde el primer cuadro, aunque todavía se esté dibujando.
+function Parcela({ r, i, k, on, dibujo, onSelect }) {
+  const { id, contorno } = r.parcela;
+  const sin = useSinMovimiento();
+  const trazada = useSharedValue(dibujo === 'listo' ? 1 : 0);
+  const elegida = useSharedValue(on ? 1 : 0); // relleno
+  const alto = useSharedValue(on ? 1 : 0); // cuánto se levanta
+  useEffect(() => {
+    if (dibujo === 'listo') trazada.set(1);
+    else if (dibujo === 'traza') trazada.set(withDelay(i * DESFASE, withTiming(1, { duration: T_TRAZO, easing: EASE_TRAZO })));
+  }, [dibujo, i, trazada]);
+  useEffect(() => {
+    elegida.set(withTiming(on ? 1 : 0, { duration: 150, easing: EASE_OUT }));
+    alto.set(sin ? 0 : withSpring(on ? 1 : 0, RESORTE));
+  }, [on, sin, elegida, alto]);
+
+  const xs = contorno.map(p => p[0] * k);
+  const ys = contorno.map(p => p[1] * k);
+  const [x0, y0] = [Math.min(...xs) - BORDE, Math.min(...ys) - BORDE];
+  const [w, h] = [Math.max(...xs) - x0 + BORDE, Math.max(...ys) - y0 + BORDE];
+  const d = `${contorno.map(([x, y], j) => `${j ? 'L' : 'M'}${(x * k - x0).toFixed(1)} ${(y * k - y0).toFixed(1)}`).join('')}Z`;
+  const largo = perimetro(contorno) * k + 10;
+  const lugar = { position: 'absolute', left: x0, top: y0, width: w, height: h };
+
+  const levantada = useAnimatedStyle(() => ({ transform: [{ translateY: alto.get() * -4 }] }));
+  const huella = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, alto.get())) * 0.22 }));
+  const pintada = useAnimatedStyle(() => ({ opacity: elegida.get() }));
+  const rotulo = useAnimatedStyle(() => ({ opacity: Math.max(0, trazada.get() * 2 - 1) }));
+  const contornoProps = useAnimatedProps(() => ({ strokeDashoffset: (1 - trazada.get()) * largo, fillOpacity: Math.max(0, trazada.get() * 2 - 1) }));
+  const forma = { d, fill: r.n ? C.sage : C.white, stroke: C.wine, strokeWidth: BORDE, strokeLinejoin: 'round' };
+
+  const z = zona(contorno);
+  const [zw, zh] = [Math.max(48, z.w * k), Math.max(48, z.h * k)];
+  const [cx, cy] = centro(contorno);
+  const sub = corto(r);
+  const franja = z.h * k < 64; // parcela baja y larga: el nombre sigue su inclinación, en un solo renglón
+  const texto = (apagado, estilo) => [estilo, { color: on ? C.white : apagado }, sin ? null : { transitionProperty: 'color', transitionDuration: 150, transitionTimingFunction: CURVA }];
+  return (
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none', zIndex: on ? 1 : 0 }]}>
+      <Animated.View style={[lugar, { pointerEvents: 'none' }, huella]}><Svg width={w} height={h}><Path d={d} fill={C.ink} /></Svg></Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }, levantada]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={w} height={h} style={lugar}>
+          {dibujo === 'listo' ? <Path {...forma} /> : <Trazo {...forma} strokeLinecap="round" strokeDasharray={[largo, largo + 20]} animatedProps={contornoProps} />}
+        </Svg>
+        <Animated.View style={[lugar, pintada]}><Svg width={w} height={h}><Path {...forma} fill={C.wine} /></Svg></Animated.View>
+        <Animated.View style={[{ position: 'absolute', left: cx * k - 65, top: cy * k - 30, width: 130, height: 60, alignItems: 'center', justifyContent: 'center',
+          flexDirection: franja ? 'row' : 'column', columnGap: 8, transform: [{ rotate: franja ? `${MAPA.giro}deg` : '0deg' }] }, rotulo]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            <Animated.Text maxFontSizeMultiplier={1.2} style={texto(C.wine, { fontFamily: F.display, fontSize: 20, lineHeight: 25 })}>{id}</Animated.Text>
+            {r.alertas ? <Icon name="alert" size={15} color={on ? C.white : C.wine} /> : null}
+          </View>
+          {sub ? <Animated.Text maxFontSizeMultiplier={1.1} style={texto(C.ink, { fontFamily: F.bodySb, fontSize: 12, lineHeight: 15 })}>{sub}</Animated.Text> : null}
+        </Animated.View>
+      </Animated.View>
+      <Pressable onPress={() => { tick(); onSelect(id); }} accessibilityRole="button" accessibilityLabel={vozParcela(r)} accessibilityHint="Abre su resumen"
+        accessibilityState={{ selected: on }}
+        style={({ pressed, hovered }) => ({
+          position: 'absolute', left: z.cx * k - zw / 2, top: z.cy * k - zh / 2, width: zw, height: zh, borderRadius: 6, cursor,
+          transform: [{ rotate: `${MAPA.giro}deg` }], backgroundColor: !on && (pressed || hovered) ? `${C.wine}1f` : 'transparent',
+        })} />
+    </View>
+  );
+}
+
 export function MapaParcelas({ resumenes, seleccion, onSelect }) {
   const [w, setW] = useState(0);
-  const k = w / MAPA.ancho;
+  const { ref, visto, medir } = useEnVista();
+  const sin = useSinMovimiento();
+  const primera = usePrimeraVez('mapa', visto);
+  const [listo, setListo] = useState(!primera);
+  const traza = visto && w > 0 && !listo;
+  useEffect(() => {
+    if (!traza) return;
+    const t = setTimeout(() => setListo(true), T_TRAZO + DESFASE * resumenes.length + 60); // ya dibujado: contornos completos, sin trazo animado
+    return () => clearTimeout(t);
+  }, [traza, resumenes.length]);
+  const dibujo = listo || sin ? 'listo' : traza ? 'traza' : 'espera';
   const clave = (icono, texto) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       {icono}
@@ -68,40 +134,8 @@ export function MapaParcelas({ resumenes, seleccion, onSelect }) {
   );
   return (
     <View style={{ gap: 12 }}>
-      <View onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} style={{ width: '100%', aspectRatio: MAPA.ancho / MAPA.alto }}>
-        {w > 0 ? resumenes.map(r => {
-          const { id, contorno } = r.parcela;
-          const on = seleccion === id;
-          return <Forma key={id} pts={contorno} k={k} fill={on ? C.wine : r.n ? C.sage : C.white} stroke={C.wine} />;
-        }) : null}
-        {w > 0 ? resumenes.map(r => {
-          const { id, contorno } = r.parcela;
-          const z = zona(contorno);
-          const [zw, zh] = [Math.max(48, z.w * k), Math.max(48, z.h * k)];
-          const [cx, cy] = centro(contorno);
-          const on = seleccion === id;
-          const sub = corto(r);
-          const franja = z.h * k < 64; // parcela baja y larga: el nombre sigue su inclinación, en un solo renglón
-          return (
-            <View key={id} style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}>
-              <Pressable onPress={() => { tick(); onSelect(id); }} accessibilityRole="button" accessibilityLabel={vozParcela(r)} accessibilityHint="Abre su resumen"
-                accessibilityState={{ selected: on }}
-                style={({ pressed, hovered }) => ({
-                  position: 'absolute', left: z.cx * k - zw / 2, top: z.cy * k - zh / 2, width: zw, height: zh, borderRadius: 6, cursor,
-                  transform: [{ rotate: `${MAPA.giro}deg` }], backgroundColor: !on && (pressed || hovered) ? `${C.wine}1f` : 'transparent',
-                })} />
-              <View style={{ position: 'absolute', left: cx * k - 65, top: cy * k - 30, width: 130, height: 60, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
-                flexDirection: franja ? 'row' : 'column', columnGap: 8, transform: [{ rotate: franja ? `${MAPA.giro}deg` : '0deg' }] }}
-                accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.display, fontSize: 20, lineHeight: 25, color: on ? C.white : C.wine }}>{id}</Text>
-                  {r.alertas ? <Icon name="alert" size={15} color={on ? C.white : C.wine} /> : null}
-                </View>
-                {sub ? <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: F.bodySb, fontSize: 12, lineHeight: 15, color: on ? C.white : C.ink }}>{sub}</Text> : null}
-              </View>
-            </View>
-          );
-        }) : null}
+      <View ref={ref} collapsable={false} onLayout={e => { setW(Math.round(e.nativeEvent.layout.width)); medir(); }} style={{ width: '100%', aspectRatio: MAPA.ancho / MAPA.alto }}>
+        {w > 0 ? resumenes.map((r, i) => <Parcela key={r.parcela.id} r={r} i={i} k={w / MAPA.ancho} on={seleccion === r.parcela.id} dibujo={dibujo} onSelect={onSelect} />) : null}
       </View>
       <View style={{ gap: 4 }}>
         <Text style={{ fontFamily: F.bodySb, fontSize: 14, lineHeight: 20, color: C.ink }}>{MAPA.leyenda}.</Text>

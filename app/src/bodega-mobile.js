@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Button, Card, Kicker, P } from './components';
 import { centro, DEFINICION_PROVISIONAL, MAPA, PARCELAS } from './lotes-core';
 import { CargarEjemplos, EjemplosAviso, LoteCard, NuevoLote, useDespliegue, useLotes } from './lotes-ui';
+import { Entrada } from './lotes-motion';
 import { MapaParcelas, ParcelaCard, ParcelaResumen, useParcelas } from './parcelas-ui';
 import { Sheet } from './sheet';
 
@@ -31,7 +32,7 @@ export function LotesView({ bodega, onLote }) {
         </Card>
       )}
       {bodega.hayEjemplos ? <EjemplosAviso bodega={bodega} /> : null}
-      {rs.map(r => <LoteCard key={r.lote.id} r={r} onPress={onLote} />)}
+      {rs.map((r, i) => <Entrada key={r.lote.id} clave={r.lote.id} i={i}><LoteCard r={r} onPress={onLote} /></Entrada>)}
       {rs.length && !bodega.hayEjemplos ? <CargarEjemplos bodega={bodega} /> : null}
     </View>
   );
@@ -77,9 +78,11 @@ export function ParcelasView({ bodega, onLote, mostrar }) {
         </View>
         <P size={13}>{DEFINICION_PROVISIONAL}</P>
       </Card>
-      {resumenes.map(x => (
+      {resumenes.map((x, i) => (
         <View key={x.parcela.id} ref={n => { tarjetas.current[x.parcela.id] = n; }} collapsable={false}>
-          <ParcelaCard r={x} bodega={bodega} onLote={onLote} editando={editando === x.parcela.id} onEditar={setEditando} />
+          <Entrada clave={x.parcela.id} i={i + 1}>
+            <ParcelaCard r={x} bodega={bodega} onLote={onLote} editando={editando === x.parcela.id} onEditar={setEditando} />
+          </Entrada>
         </View>
       ))}
       <Sheet visible={visible} onClose={cerrar} title={r ? `Parcela ${r.parcela.id}` : ''}>

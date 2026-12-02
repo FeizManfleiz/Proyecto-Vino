@@ -33,24 +33,24 @@ export function Reveal({ delay = 0, style, children }) {
   );
 }
 
-// Número que cuenta desde 0 cuando su sección es visible
-export function CountUp({ to, decimals = 0, prefix = '', suffix = '', style, locale = 'es-MX' }) {
+// Número que cuenta (desde 0 si no se dice otra cosa) cuando su sección es visible
+export function CountUp({ to, from = 0, duration = 1400, delay = 0, decimals = 0, prefix = '', suffix = '', style, locale = 'es-MX' }) {
   const visible = useContext(InView);
   const reduced = useReducedMotion();
-  const [n, setN] = useState(reduced ? to : 0);
+  const [n, setN] = useState(reduced ? to : from);
   useEffect(() => {
     if (!visible) return;
     if (reduced) return setN(to);
     let raf, t0;
     const step = t => {
       t0 ??= t;
-      const k = Math.min(1, (t - t0) / 1400);
-      setN(to * (1 - (1 - k) ** 3));
+      const k = Math.min(1, Math.max(0, (t - t0 - delay) / duration));
+      setN(from + (to - from) * (1 - (1 - k) ** 3));
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [visible, reduced, to]);
+  }, [visible, reduced, to, from, duration, delay]);
   const txt = n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   return <Text style={style} accessibilityLabel={`${prefix}${to}${suffix}`}>{prefix}{txt}{suffix}</Text>;
 }

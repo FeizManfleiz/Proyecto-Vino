@@ -3,6 +3,7 @@
 // lotes-core.js; aquí sólo se pinta. `bodega` es lo que devuelve useBodega (lotes.js).
 import { useMemo, useRef, useState } from 'react';
 import { LayoutAnimation, Platform, Pressable, Text, View } from 'react-native';
+import Animated, { cubicBezier } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { decisionDeVino } from './analysis';
 import { PillRadio, tick, VarietyPicker, wineView } from './cata-ui';
@@ -16,6 +17,7 @@ import {
   ordenarLotes, PARCELAS, RECIPIENTES, recipienteTexto, resumenLote, VARIEDADES,
 } from './lotes-core';
 import { CURVA_EJEMPLO } from './lotes-ejemplo';
+import { Destello, useDestello, usePresion, useSinMovimiento } from './lotes-motion';
 import { useReducedMotion } from './motion';
 import { C, F, R, web } from './theme';
 import { wineLabel } from './wines';
@@ -83,14 +85,18 @@ function FermentacionPill({ f }) {
 }
 
 // ---------- Estado: fermentación → crianza → embotellado ----------
+// Al cambiar de estado, la barra avanza y el nodo que sigue se pinta cuando llega
 const NODO = 26;
+const CURVA = cubicBezier(0.23, 1, 0.32, 1);
 function EstadoBar({ estado }) {
+  const sin = useSinMovimiento();
+  const transicion = (prop, ms, delay = 0) => (sin ? null : { transitionProperty: prop, transitionDuration: ms, transitionDelay: delay, transitionTimingFunction: CURVA });
   const k = ORDEN_ESTADOS.indexOf(estado);
   const parte = 100 / ORDEN_ESTADOS.length;
   return (
     <View accessible accessibilityLabel={`Estado: ${ESTADOS[estado]}, paso ${k + 1} de ${ORDEN_ESTADOS.length}`}>
       <View style={{ position: 'absolute', left: `${parte / 2}%`, right: `${parte / 2}%`, top: NODO / 2 - 2, height: 4, borderRadius: 2, backgroundColor: C.line, overflow: 'hidden' }}>
-        <View style={{ height: '100%', width: `${(k / (ORDEN_ESTADOS.length - 1)) * 100}%`, backgroundColor: C.wine }} />
+        <Animated.View style={[{ height: '100%', backgroundColor: C.wine, transformOrigin: 'left', transform: [{ scaleX: k / (ORDEN_ESTADOS.length - 1) }] }, transicion('transform', 300)]} />
       </View>
       <View style={{ flexDirection: 'row' }}>
         {ORDEN_ESTADOS.map((id, i) => {
@@ -98,12 +104,14 @@ function EstadoBar({ estado }) {
           const actual = i === k;
           return (
             <View key={id} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-              <View style={{
+              <Animated.View style={[{
                 width: NODO, height: NODO, borderRadius: NODO / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
                 borderColor: i <= k ? C.wine : C.line, backgroundColor: hecho ? C.wine : C.white,
-              }}>
-                {hecho ? <Icon name="check" size={14} color={C.white} /> : actual ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.wine }} /> : null}
-              </View>
+              }, transicion(['borderColor', 'backgroundColor'], 200, 100)]}>
+                {hecho ? <Icon name="check" size={14} color={C.white} /> : (
+                  <Animated.View style={[{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.wine, opacity: actual ? 1 : 0, transform: [{ scale: actual ? 1 : 0.6 }] }, transicion(['opacity', 'transform'], 200, 100)]} />
+                )}
+              </Animated.View>
               <Text style={{ fontFamily: actual ? F.bodySb : F.bodyMd, fontSize: 13, lineHeight: 17, textAlign: 'center', color: actual ? C.ink : C.muted }}>{ESTADOS[id]}</Text>
             </View>
           );
@@ -128,30 +136,33 @@ export function LoteCard({ r, onPress, selected }) {
     `Lote ${r.codigo}`, l.ejemplo && 'ejemplo', meta, ESTADOS[l.estado],
     ...cifras.map(([v, u, t]) => `${t} ${v == null ? 'sin datos' : `${v} ${u}`}`), aviso ?? (enFermentacion && f.texto),
   ].filter(Boolean).join('. ');
+  const [presion, toque] = usePresion();
   return (
-    <Pressable onPress={() => onPress(l)} android_ripple={RIPPLE} accessibilityRole="button" accessibilityLabel={voz} accessibilityHint="Abre el detalle del lote"
-      {...(web && selected != null && { 'aria-pressed': selected })}
-      style={({ pressed, hovered }) => ({
-        borderRadius: R.lg, borderWidth: selected ? 2 : 1, borderColor: selected ? C.wine : C.line, padding: selected ? 19 : 20, gap: 14, overflow: 'hidden', cursor,
-        backgroundColor: (ios && pressed) || hovered ? C.cream : C.white,
-      })}>
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ flex: 1, fontFamily: F.display, fontSize: 22, lineHeight: 28, letterSpacing: 0.4, color: C.ink }}>{r.codigo}</Text>
-          <Icon name="chevron" color={C.muted} />
+    <Animated.View style={presion}>
+      <Pressable onPress={() => onPress(l)} {...toque} android_ripple={RIPPLE} accessibilityRole="button" accessibilityLabel={voz} accessibilityHint="Abre el detalle del lote"
+        {...(web && selected != null && { 'aria-pressed': selected })}
+        style={({ pressed, hovered }) => ({
+          borderRadius: R.lg, borderWidth: selected ? 2 : 1, borderColor: selected ? C.wine : C.line, padding: selected ? 19 : 20, gap: 14, overflow: 'hidden', cursor,
+          backgroundColor: (ios && pressed) || hovered ? C.cream : C.white,
+        })}>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ flex: 1, fontFamily: F.display, fontSize: 22, lineHeight: 28, letterSpacing: 0.4, color: C.ink }}>{r.codigo}</Text>
+            <Icon name="chevron" color={C.muted} />
+          </View>
+          <Text style={{ fontFamily: F.body, fontSize: 14, lineHeight: 20, color: C.muted }}>{meta}</Text>
         </View>
-        <Text style={{ fontFamily: F.body, fontSize: 14, lineHeight: 20, color: C.muted }}>{meta}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {l.ejemplo ? <Ejemplo /> : null}
-        <Pill text={ESTADOS[l.estado]} colors={[C.cream, C.ink]} />
-        {l.estado === 'fermentacion' ? <FermentacionPill f={f} /> : null}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        {cifras.map(([v, u, t, tend]) => <Cifra key={t} valor={v} unidad={u} rotulo={t}><Tendencia t={tend} /></Cifra>)}
-      </View>
-      {aviso ? <Text style={{ fontFamily: F.bodyMd, fontSize: 14, lineHeight: 20, color: C.wine }}>{aviso}</Text> : null}
-    </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {l.ejemplo ? <Ejemplo /> : null}
+          <Pill text={ESTADOS[l.estado]} colors={[C.cream, C.ink]} />
+          {l.estado === 'fermentacion' ? <FermentacionPill f={f} /> : null}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+          {cifras.map(([v, u, t, tend]) => <Cifra key={t} valor={v} unidad={u} rotulo={t}><Tendencia t={tend} /></Cifra>)}
+        </View>
+        {aviso ? <Text style={{ fontFamily: F.bodyMd, fontSize: 14, lineHeight: 20, color: C.wine }}>{aviso}</Text> : null}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -342,19 +353,24 @@ const Seccion = ({ titulo, derecha, children }) => (
   </Card>
 );
 
+const CODIGO = { fontFamily: F.display, fontSize: 26, lineHeight: 33, letterSpacing: 0.4 };
 function LoteHero({ r }) {
   const { lote: l } = r;
+  const d = useDestello(!r.provisional); // al embotellar, el código y su insignia destellan una vez
   return (
     <View style={{ backgroundColor: C.wine, borderRadius: R.lg, padding: 20, gap: 12 }}>
       <View style={{ gap: 4 }}>
-        <Text selectable accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 26, lineHeight: 33, letterSpacing: 0.4, color: C.white }}>{r.codigo}</Text>
+        <View>
+          <Text selectable accessibilityRole="header" style={[CODIGO, { color: C.white }]}>{r.codigo}</Text>
+          <Animated.Text aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[CODIGO, { position: 'absolute', left: 0, right: 0, top: 0, color: C.sand, pointerEvents: 'none' }, d.texto]}>{r.codigo}</Animated.Text>
+        </View>
         <Text style={{ fontFamily: F.bodyMd, fontSize: 15, lineHeight: 22, color: C.sand }}>
           {VARIEDADES[l.variedad]}, cosecha {l.cosecha}. Parcela {l.parcela_id}, {recipienteTexto(l).toLowerCase()}.
         </Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {l.ejemplo ? <Ejemplo /> : null}
-        <Codigo provisional={r.provisional} />
+        <Destello d={d}><Codigo provisional={r.provisional} /></Destello>
       </View>
       {l.ejemplo ? <Text style={{ fontFamily: F.body, fontSize: 14, lineHeight: 20, color: C.sage }}>{EJEMPLO_NOTA}</Text> : null}
     </View>
@@ -362,7 +378,7 @@ function LoteHero({ r }) {
 }
 
 // Cambiar de estado siempre es en dos pasos: se abre el formulario, se revisa y se confirma
-function Estado({ r, bodega }) {
+function Estado({ r, bodega, onEmbotellado }) {
   const { lote: l, fermentacion: f } = r;
   const [abierto, setAbierto] = useState(null); // null | 'crianza' | 'embotellar'
   const [tipo, setTipo] = useState(l.recipiente_tipo);
@@ -376,7 +392,10 @@ function Estado({ r, bodega }) {
   const cambiar = async patch => {
     const e = errorLote({ ...l, ...patch }, bodega.lotes);
     if (e) return setError(e);
-    if (await guardar(() => bodega.cambiarLote(l.id, patch))) { exito(); animar(); setError(null); setAbierto(null); }
+    if (await guardar(() => bodega.cambiarLote(l.id, patch))) {
+      exito(); animar(); setError(null); setAbierto(null);
+      if (patch.estado === 'embotellado') onEmbotellado?.();
+    }
   };
   const aCrianza = () => cambiar({ estado: 'crianza', recipiente_tipo: tipo, recipiente_num: +num });
   const emb = leerEmbotellado(fecha, l);
@@ -631,7 +650,8 @@ function DecisionLote({ r, onDecision }) {
 
 // `r` = resumenLote(). Lo primero es lo que se decide en cada etapa: en fermentación, la curva; después, la evolución y el
 // destino. `onOpenWine`, `onDecision` y `onAnalizar` los da cada plataforma.
-export function LoteDetalle({ r, bodega, onOpenWine, onDecision, onAnalizar, onBorrado }) {
+// `onEmbotellado`: la pantalla sube para que se vea cómo el código pasa a definitivo
+export function LoteDetalle({ r, bodega, onOpenWine, onDecision, onAnalizar, onBorrado, onEmbotellado }) {
   const { lote: l } = r;
   const [st, guardar] = useGuardar();
   const borrar = async () => {
@@ -651,7 +671,7 @@ export function LoteDetalle({ r, bodega, onOpenWine, onDecision, onAnalizar, onB
   return (
     <View style={{ gap: 16 }}>
       <LoteHero r={r} />
-      <Estado r={r} bodega={bodega} />
+      <Estado r={r} bodega={bodega} onEmbotellado={onEmbotellado} />
       {l.estado === 'fermentacion' ? [ferm, ...(r.ultimo ? despues : [])] : [...despues, ferm]}
       <Analisis r={r} bodega={bodega} onOpenWine={onOpenWine} onDecision={onDecision} onAnalizar={onAnalizar} />
       {st.error ? <Notice text={st.error} /> : null}

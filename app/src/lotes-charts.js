@@ -1,11 +1,14 @@
 // Gráficas de un lote (web y celular) con react-native-svg: la curva de fermentación y la evolución de calidad y % premium.
 // Cada medida va en su propio panel, nunca dos escalas en la misma gráfica. Los cálculos y el resumen en texto para lectores
 // de pantalla son de lotes-core.js; aquí sólo se dibuja.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { Icon } from './components';
 import { REGLAS_FERMENTACION, TENDENCIAS, textoCurva } from './lotes-core';
+import { Aparece, Barrido, Latido, useEnVista, useSinMovimiento } from './lotes-motion';
+import { CountUp, InView } from './motion';
 import { C, F, R } from './theme';
 
 const SECO = REGLAS_FERMENTACION.densidadSeca.valor;
@@ -43,8 +46,11 @@ function lugarMarca(curva, mal, w) {
 
 // Densidad arriba y temperatura abajo, más tenue, sobre los mismos días. La franja marca cuándo es normal terminar; la línea
 // punteada, la densidad de un vino seco; el punto mauve, dónde empieza el problema.
+// Al verse, la densidad se dibuja de izquierda a derecha, el punto del problema late una vez y después entra la temperatura.
+const T_DENSIDAD = 300;
 export function FermentacionChart({ f }) {
   const [w, onLayout] = useAncho();
+  const { ref, visto, medir } = useEnVista();
   const H = 176;
   const HT = 72;
   const maxDia = Math.max(A, Math.ceil(f.puntos[f.puntos.length - 1].dia));
@@ -64,7 +70,7 @@ export function FermentacionChart({ f }) {
   const dias = Array.from({ length: Math.floor(maxDia / paso) + 1 }, (_, i) => i * paso);
 
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={textoCurva(f)} onLayout={onLayout} style={{ minHeight: H + HT + 64 }}>
+    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={textoCurva(f)} onLayout={e => { onLayout(e); medir(); }} style={{ minHeight: H + HT + 64 }}>
       {w > 0 ? (
         <>
           <Text style={{ fontFamily: F.bodySb, fontSize: 13, color: C.ink }}>Densidad</Text>
@@ -73,25 +79,38 @@ export function FermentacionChart({ f }) {
               <Rect x={x(DE)} y={0} width={x(A) - x(DE)} height={H} fill={C.cream} />
               {[1.05, 1.1, 1.15].filter(v => v <= hi).map(v => <Line key={v} x1={EJE} x2={w - DER} y1={y(v)} y2={y(v)} stroke={C.line} strokeWidth={1} />)}
               <Line x1={EJE} x2={w - DER} y1={y(SECO)} y2={y(SECO)} stroke={C.olive} strokeWidth={1.5} strokeDasharray="4 4" />
-              <Path d={trazo(curva)} fill="none" stroke={C.wine} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-              {curva.map((p, i) => <Circle key={f.puntos[i].id ?? i} cx={p.x} cy={p.y} r={3} fill={C.wine} />)}
-              <Circle cx={fin.x} cy={fin.y} r={5} fill={C.wine} stroke={C.white} strokeWidth={2} />
-              {marca ? <Line x1={mal.x} x2={mal.x} y1={marca.y + 9} y2={mal.y} stroke={C.mauve} strokeWidth={1.5} /> : null}
-              {mal ? <Circle cx={mal.x} cy={mal.y} r={7} fill={C.mauve} stroke={C.white} strokeWidth={2} /> : null}
             </Svg>
+            <Barrido ver={visto} w={w} h={H} duration={T_DENSIDAD}>
+              <Svg width={w} height={H}>
+                <Path d={trazo(curva)} fill="none" stroke={C.wine} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+                {curva.map((p, i) => <Circle key={f.puntos[i].id ?? i} cx={p.x} cy={p.y} r={3} fill={C.wine} />)}
+                <Circle cx={fin.x} cy={fin.y} r={5} fill={C.wine} stroke={C.white} strokeWidth={2} />
+                {mal ? <Circle cx={mal.x} cy={mal.y} r={7} fill={C.mauve} stroke={C.white} strokeWidth={2} /> : null}
+              </Svg>
+            </Barrido>
+            {mal ? <Latido ver={visto} x={mal.x} y={mal.y} r={7} delay={T_DENSIDAD} /> : null}
             {[1.05, 1.1, 1.15].filter(v => v <= hi).map(v => <Marca key={v} x={EJE - 8} y={y(v)} w={EJE} align="right">{v.toFixed(3)}</Marca>)}
             <Marca x={EJE - 8} y={y(SECO)} w={EJE} align="right" color={C.olive}>{SECO.toFixed(3)}</Marca>
             <Marca x={x(0)} y={y(SECO) - 10} align="left" color={C.olive}>Vino seco</Marca>
             <Marca x={(x(DE) + x(A)) / 2} y={8}>Lo normal</Marca>
-            {marca ? <Marca x={marca.x} y={marca.y} w={MARCA_W} color={C.mauve} strong>{PROBLEMA[f.estado]}</Marca> : null}
+            {marca ? (
+              <Aparece ver={visto} delay={T_DENSIDAD}>
+                <View style={{ position: 'absolute', left: mal.x - 0.75, top: marca.y + 9, width: 1.5, height: Math.max(0, mal.y - 8 - marca.y - 9), backgroundColor: C.mauve }} />
+                <Marca x={marca.x} y={marca.y} w={MARCA_W} color={C.mauve} strong>{PROBLEMA[f.estado]}</Marca>
+              </Aparece>
+            ) : null}
           </View>
           <Text style={{ fontFamily: F.bodySb, fontSize: 13, color: C.muted, marginTop: 8 }}>Temperatura, °C</Text>
           <View style={{ height: HT }}>
             <Svg width={w} height={HT} style={StyleSheet.absoluteFill}>
               {[20, 30].map(v => <Line key={v} x1={EJE} x2={w - DER} y1={yt(v)} y2={yt(v)} stroke={C.line} strokeWidth={1} />)}
-              {temp.length > 1 ? <Path d={trazo(temp)} fill="none" stroke={C.olive} strokeOpacity={0.75} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
-              {temp.map((p, i) => <Circle key={ts[i].id ?? i} cx={p.x} cy={p.y} r={2} fill={C.olive} fillOpacity={0.75} />)}
             </Svg>
+            <Barrido ver={visto} w={w} h={HT} delay={T_DENSIDAD + 100} duration={200}>
+              <Svg width={w} height={HT}>
+                {temp.length > 1 ? <Path d={trazo(temp)} fill="none" stroke={C.olive} strokeOpacity={0.75} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
+                {temp.map((p, i) => <Circle key={ts[i].id ?? i} cx={p.x} cy={p.y} r={2} fill={C.olive} fillOpacity={0.75} />)}
+              </Svg>
+            </Barrido>
             {[20, 30].map(v => <Marca key={v} x={EJE - 8} y={yt(v)} w={EJE} align="right">{v}</Marca>)}
             {temp.length ? null : <Marca x={x(maxDia / 2)} y={HT / 2} w={180}>Sin lecturas de temperatura</Marca>}
           </View>
@@ -122,10 +141,23 @@ export function Tendencia({ t }) {
 
 const mes = iso => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace(/ /g, ' ').replace('.', '');
 
-// Una serie de la evolución: el último valor en grande, su tendencia y los puntos en el tiempo.
+const NUMERO = { fontFamily: F.display, fontSize: 52, lineHeight: 60, fontVariant: ['tabular-nums'] };
+const T_PUNTO = 150;
+// Un punto de la evolución: aparece cuando el reloj `t` (ms) llega a su turno
+function Punto({ p, turno, t, color, ultimo }) {
+  const d = ultimo ? 14 : 10;
+  const st = useAnimatedStyle(() => {
+    const q = Math.min(1, Math.max(0, (t.get() - turno) / T_PUNTO));
+    return { opacity: q, transform: [{ scale: 0.6 + 0.4 * q * (2 - q) }] };
+  });
+  return <Animated.View style={[{ position: 'absolute', left: p.x - d / 2, top: p.y - d / 2, width: d, height: d, borderRadius: d / 2, borderWidth: 2, borderColor: C.white, backgroundColor: color }, st]} />;
+}
+
+// Una serie de la evolución: el último valor en grande, su tendencia y los puntos en el tiempo. Al verse, los puntos aparecen
+// en orden y el número cuenta de la primera medición a la última.
 // `dominio` parte de una escala fija (sólo crece si un valor se sale): así dos lotes se comparan y un cambio chico no parece
 // enorme.
-function Serie({ titulo, origen, s, valor, unidad, dominio, guias, color }) {
+function Serie({ ver, titulo, origen, s, decimales, unidad, dominio, guias, color }) {
   const [w, onLayout] = useAncho();
   const H = 96;
   const vs = s.puntos.map(p => p.v);
@@ -136,15 +168,28 @@ function Serie({ titulo, origen, s, valor, unidad, dominio, guias, color }) {
   const y = v => 10 + ((hi - v) / (hi - lo)) * (H - 20);
   const pts = s.puntos.map(p => ({ id: p.id, x: x(p), y: y(p.v) }));
   const n = pts.length;
+  const paso = n > 1 ? Math.min(40, 150 / (n - 1)) : 0;
+  const total = paso * (n - 1) + T_PUNTO;
+  const sin = useSinMovimiento();
+  const t = useSharedValue(0);
+  const salio = useRef(false);
+  const medido = w > 0;
+  useEffect(() => {
+    if (!ver || !medido) return;
+    t.set(sin || salio.current ? total : withTiming(total, { duration: total, easing: Easing.linear })); // si llega otra medición, aparece directo
+    salio.current = true;
+  }, [ver, medido, sin, total, t]);
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontFamily: F.bodySb, fontSize: 15, color: C.ink }}>{titulo}</Text>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
         <View style={{ width: 116, justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 52, lineHeight: 60, color: s.ultimo == null ? C.muted : color, fontVariant: ['tabular-nums'] }}>
-              {s.ultimo == null ? '—' : valor(s.ultimo)}
-            </Text>
+            {n > 1 ? (
+              <InView.Provider value={ver}>
+                <CountUp from={s.puntos[0].v} to={s.ultimo} duration={300} delay={total} decimals={decimales} style={[NUMERO, { color }]} />
+              </InView.Provider>
+            ) : <Text style={[NUMERO, { color: n ? color : C.muted }]}>{n ? s.ultimo.toFixed(decimales) : '—'}</Text>}
             <Text style={{ fontFamily: F.displayMd, fontSize: 18, color: C.muted }}>{s.ultimo == null ? '' : unidad}</Text>
           </View>
           <Tendencia t={s.tendencia} />
@@ -155,9 +200,13 @@ function Serie({ titulo, origen, s, valor, unidad, dominio, guias, color }) {
               <>
                 <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
                   {guias.map(v => <Line key={v} x1={24} x2={w} y1={y(v)} y2={y(v)} stroke={C.line} strokeWidth={1} />)}
-                  {n > 1 ? <Path d={trazo(pts)} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
-                  {pts.map((p, i) => <Circle key={p.id} cx={p.x} cy={p.y} r={i === n - 1 ? 6 : 4} fill={color} stroke={C.white} strokeWidth={2} />)}
                 </Svg>
+                {n > 1 ? (
+                  <Barrido ver={ver} w={w} h={H} duration={total} easing={Easing.linear}>
+                    <Svg width={w} height={H}><Path d={trazo(pts)} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /></Svg>
+                  </Barrido>
+                ) : null}
+                {pts.map((p, i) => <Punto key={p.id} p={p} turno={i * paso} t={t} color={color} ultimo={i === n - 1} />)}
                 {guias.map(v => <Marca key={v} x={20} y={y(v)} w={24} align="right">{v}</Marca>)}
                 {n > 1 ? <Marca x={18} y={H + 8} align="left">{mes(s.puntos[0].fecha)}</Marca> : null}
                 <Marca x={n > 1 ? w : pts[0].x} y={H + 8} align={n > 1 ? 'right' : 'center'}>{mes(s.puntos[n - 1].fecha)}</Marca>
@@ -176,11 +225,12 @@ function Serie({ titulo, origen, s, valor, unidad, dominio, guias, color }) {
 
 // `ev`: evolucion(vinos del lote). Todo el bloque se lee como una sola frase.
 export function EvolucionChart({ ev }) {
+  const { ref, visto, medir } = useEnVista();
   return (
-    <View accessible accessibilityLabel={ev.texto} style={{ gap: 20 }}>
-      <Serie titulo="Calidad del laboratorio" origen="Falta un análisis de laboratorio." s={ev.calidad} valor={v => v.toFixed(1)} unidad="/ 10" dominio={[4, 8]} guias={[4, 6, 8]} color={C.wine} />
+    <View ref={ref} collapsable={false} onLayout={medir} accessible accessibilityLabel={ev.texto} style={{ gap: 20 }}>
+      <Serie titulo="Calidad del laboratorio" origen="Falta un análisis de laboratorio." s={ev.calidad} ver={visto} decimales={1} unidad="/ 10" dominio={[4, 8]} guias={[4, 6, 8]} color={C.wine} />
       <View style={{ height: 1, backgroundColor: C.line }} />
-      <Serie titulo="Probabilidad de premium en la cata" origen="Falta una ficha de cata." s={ev.premium} valor={String} unidad="%" dominio={[0, 100]} guias={[0, 50, 100]} color={C.olive} />
+      <Serie titulo="Probabilidad de premium en la cata" origen="Falta una ficha de cata." s={ev.premium} ver={visto} decimales={0} unidad="%" dominio={[0, 100]} guias={[0, 50, 100]} color={C.olive} />
     </View>
   );
 }
