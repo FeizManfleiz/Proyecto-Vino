@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { wineView } from './cata-ui';
 import { Card, Icon, Kicker, P, RIPPLE, RIPPLE_ROUND, Segmented } from './components';
 import { loadSort, saveSort } from './history';
+import { generarCodigo } from './lotes-core';
 import { sortWines } from './mobile-logic';
 import { C, F, R } from './theme';
 import { wineLabel } from './wines';
@@ -44,11 +45,12 @@ function DeleteAction({ progress }) {
 
 // Una fila: tocarla abre el vino; su botón de tarjeta abre la tarjeta de decisión; deslizarla a la izquierda (o el
 // ícono) pide confirmar el borrado. `onDelete` resuelve true si se borró; si se cancela, la fila regresa sola.
-function WineRow({ w, first, onOpen, onDecision, onDelete }) {
+function WineRow({ w, first, lote, onOpen, onDecision, onDelete }) {
   const swipe = useRef(null);
   const v = wineView(w); // "Sin laboratorio": su probabilidad de premium en lugar de la calificación
   const label = wineLabel(w);
-  const meta = [...v.meta, w.vintage && `Cosecha ${w.vintage}`, saved(w)].filter(Boolean).join(' · ');
+  const codigo = lote ? generarCodigo(lote) : null; // ya dice la cosecha
+  const meta = [...v.meta, !lote && w.vintage && `Cosecha ${w.vintage}`, saved(w)].filter(Boolean).join(' · ');
 
   // Al soltar pasado el umbral: una vibración y el diálogo, en el mismo momento en que el panel queda abierto
   const onSwiped = async () => {
@@ -63,7 +65,7 @@ function WineRow({ w, first, onOpen, onDecision, onDelete }) {
         childrenContainerStyle={{ backgroundColor: C.white }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Pressable onPress={() => onOpen(w)} android_ripple={RIPPLE}
-            accessibilityRole="button" accessibilityLabel={`${label}, ${v.a11y}, ${meta}`}
+            accessibilityRole="button" accessibilityLabel={[label, v.a11y, codigo && `lote ${codigo}`, meta].filter(Boolean).join(', ')}
             accessibilityHint="Abre el vino en Analizar"
             accessibilityActions={[{ name: 'decision', label: 'Tarjeta de decisión' }, { name: 'delete', label: 'Borrar' }]}
             onAccessibilityAction={e => {
@@ -82,7 +84,8 @@ function WineRow({ w, first, onOpen, onDecision, onDelete }) {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               {/* El año ya va en la línea de abajo ("Cosecha 2021") */}
-              <Text numberOfLines={1} style={{ fontFamily: F.bodySb, fontSize: 16, color: C.ink }}>{w.name}</Text>
+              <Text numberOfLines={lote ? 2 : 1} style={{ fontFamily: F.bodySb, fontSize: 16, color: C.ink }}>{w.name}</Text>
+              {lote ? <Text style={{ fontFamily: F.bodyMd, fontSize: 13, lineHeight: 18, color: C.wine }}>{codigo}</Text> : null}
               <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted }}>{meta}</Text>
             </View>
           </Pressable>
@@ -108,8 +111,8 @@ function WineRow({ w, first, onOpen, onDecision, onDelete }) {
   );
 }
 
-// La tarjeta de Mis vinos: orden arriba (con dos o más vinos) y las filas
-export function WineList({ history, onOpen, onDecision, onDelete, empty, emptyAction }) {
+// La tarjeta de Mis vinos: orden arriba (con dos o más vinos) y las filas. `loteDe(w)`: el lote del vino, o null.
+export function WineList({ history, loteDe, onOpen, onDecision, onDelete, empty, emptyAction }) {
   const [sort, setSort] = useState('date');
   useEffect(() => { loadSort().then(setSort); }, []);
   const choose = by => { setSort(by); saveSort(by); };
@@ -132,7 +135,7 @@ export function WineList({ history, onOpen, onDecision, onDelete, empty, emptyAc
         </View>
       )}
       <View style={{ borderTopWidth: history.length > 1 ? 1 : 0, borderTopColor: C.line }}>
-        {sortWines(history, sort).map((w, i) => <WineRow key={w.id} w={w} first={i === 0} onOpen={onOpen} onDecision={onDecision} onDelete={onDelete} />)}
+        {sortWines(history, sort).map((w, i) => <WineRow key={w.id} w={w} first={i === 0} lote={loteDe(w)} onOpen={onOpen} onDecision={onDecision} onDelete={onDelete} />)}
       </View>
     </Card>
   );

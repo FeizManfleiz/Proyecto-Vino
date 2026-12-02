@@ -18,22 +18,30 @@ export const CATA_BAR_SPACE = BAR_H + BAR_GAP; // aire al final de la pestaña p
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const SAND_RIPPLE = { color: 'rgba(211,190,145,0.24)' }; // el mismo de la barra de pestañas
 
-// Laboratorio | Cata, arriba de Analizar. No es navegación: Atrás sigue recorriendo las pestañas.
+// Laboratorio | Cata, arriba de Analizar.
 // `cataCount`: descriptores marcados; se ven en la pestaña Cata aunque se esté en Laboratorio.
 const MODES = [['Laboratorio', 'lab'], ['Cata', 'cata']];
 export function ModeSwitch({ value, onChange, cataCount = 0 }) {
+  return (
+    <ViewSwitch options={MODES} value={value} onChange={onChange} counts={{ cata: cataCount }}
+      countLabel={n => `${n} ${n === 1 ? 'descriptor marcado' : 'descriptores marcados'}`} />
+  );
+}
+
+// Selector de vistas a todo el ancho (Analizar y Mis vinos). No es navegación: Atrás sigue recorriendo las pestañas.
+export function ViewSwitch({ options, value, onChange, counts = {}, countLabel }) {
   return (
     <View accessibilityRole="tablist" style={{
       flexDirection: 'row', gap: 4, padding: 4, borderRadius: R.pill, backgroundColor: C.white,
       borderWidth: 1, borderColor: C.line,
     }}>
-      {MODES.map(([label, id]) => {
+      {options.map(([label, id]) => {
         const on = value === id;
-        const n = id === 'cata' ? cataCount : 0;
+        const n = counts[id] ?? 0;
         return (
           <Pressable key={id} onPress={() => { if (!on) { tick(); onChange(id); } }} android_ripple={RIPPLE}
             accessibilityRole="tab" accessibilityState={{ selected: on }}
-            accessibilityLabel={n ? `${label}, ${n} ${n === 1 ? 'descriptor marcado' : 'descriptores marcados'}` : label}
+            accessibilityLabel={n ? `${label}, ${countLabel(n)}` : label}
             style={({ pressed }) => ({
               flex: 1, minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
               borderRadius: R.pill, overflow: 'hidden', backgroundColor: on ? C.wine : ios && pressed ? C.cream : 'transparent',

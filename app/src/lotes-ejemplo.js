@@ -23,19 +23,19 @@ const CURVAS = {
 // Análisis en el orden de model.features, con lo marcado en la ficha de cata
 const VINOS = {
   normal: [
-    ['Cabernet P1 · fin de fermentación', [2026, 4, 10], [7.4, 0.58, 0.24, 3.8, 0.084, 8, 52, 0.9964, 3.58, 0.5, 12],
+    ['Fin de fermentación', [2026, 4, 10], [7.4, 0.58, 0.24, 3.8, 0.084, 8, 52, 0.9964, 3.58, 0.5, 12],
       ['color_profundo', 'frutos_negros', 'taninos_firmes', 'final_largo']],
-    ['Cabernet P1 · 3 meses de crianza', [2026, 6, 12], [7.3, 0.58, 0.25, 3, 0.081, 14, 50, 0.9958, 3.54, 0.58, 12.2],
+    ['3 meses de crianza', [2026, 6, 12], [7.3, 0.58, 0.25, 3, 0.081, 14, 50, 0.9958, 3.54, 0.58, 12.2],
       ['color_profundo', 'frutos_negros', 'roble', 'taninos_firmes', 'final_largo', 'equilibrado']],
-    ['Cabernet P1 · 5 meses de crianza', [2026, 9, 4], [7.2, 0.59, 0.26, 2.5, 0.078, 18, 50, 0.9953, 3.5, 0.66, 12.4],
+    ['5 meses de crianza', [2026, 9, 4], [7.2, 0.59, 0.26, 2.5, 0.078, 18, 50, 0.9953, 3.5, 0.66, 12.4],
       ['color_profundo', 'frutos_negros', 'cuerpo_completo', 'redondo', 'final_largo', 'equilibrado']],
-    ['Cabernet P1 · 8 meses de crianza', [2026, 11, 13], [7.2, 0.59, 0.26, 2.3, 0.076, 21, 50, 0.995, 3.48, 0.74, 12.6],
+    ['8 meses de crianza', [2026, 11, 13], [7.2, 0.59, 0.26, 2.3, 0.076, 21, 50, 0.995, 3.48, 0.74, 12.6],
       ['color_profundo', 'frutos_negros', 'especias', 'roble', 'cuerpo_completo', 'acidez_fresca', 'taninos_finos', 'final_largo', 'equilibrado']],
   ],
   lenta: [
-    ['Malbec P4 · fin de fermentación', [2026, 5, 8], [6.8, 0.6, 0.14, 3.9, 0.092, 10, 58, 0.997, 3.66, 0.58, 11.9],
+    ['Fin de fermentación', [2026, 5, 8], [6.8, 0.6, 0.14, 3.9, 0.092, 10, 58, 0.997, 3.66, 0.58, 11.9],
       ['color_profundo', 'frutos_negros', 'acidez_fresca', 'cuerpo_completo', 'taninos_firmes', 'final_largo']],
-    ['Malbec P4 · 5 meses de crianza', [2026, 10, 16], [6.7, 0.68, 0.12, 3.8, 0.094, 6, 54, 0.9972, 3.7, 0.5, 11.7],
+    ['5 meses de crianza', [2026, 10, 16], [6.7, 0.68, 0.12, 3.8, 0.094, 6, 54, 0.9972, 3.7, 0.5, 11.7],
       ['color_profundo', 'frutos_negros', 'cuerpo_completo', 'taninos_firmes', 'final_largo']],
   ],
   detenida: [],

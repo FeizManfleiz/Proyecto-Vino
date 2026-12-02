@@ -213,7 +213,6 @@ function fermentacion(lecturas, reglas = REGLAS_FERMENTACION) {
   const vigilar = !terminada && estado === 'normal' && dias >= R.diasVigilar;
   const desde = detenida ? meseta : lenta ? puntos.findIndex(p => p.dia > R.diasLenta) : null;
 
-  const dia = Math.floor(dias) + (terminada ? 0 : 1); // en curso se dice "día 1" desde la primera lectura
   const rango = `${R.diasVigilar} a ${R.diasLenta} días`;
   const avance = `${Math.round(progreso * 100)} %`;
   const duro = cuenta(Math.max(1, Math.round(dias)), 'día', 'días');
@@ -221,12 +220,12 @@ function fermentacion(lecturas, reglas = REGLAS_FERMENTACION) {
   const texto = detenida
     ? (meseta === 0
       ? `No ha arrancado: en ${duro} la densidad sigue en ${dens(ultima.densidad)}. Conviene revisarla hoy.`
-      : `Detenida desde el día ${Math.floor(puntos[meseta].dia) + 1}: la densidad ya no baja de ${dens(ultima.densidad)}. Conviene revisarla hoy y confirmarlo con un análisis de azúcar.`)
+      : `Detenida desde el día ${Math.floor(puntos[meseta].dia)}: la densidad ya no baja de ${dens(ultima.densidad)}. Conviene revisarla hoy y confirmarlo con un análisis de azúcar.`)
     : lenta
-      ? (terminada ? `Terminó, pero tardó ${duro}; lo normal es de ${rango}.` : `Lenta: va en el día ${dia} y todavía no termina; lo normal es de ${rango}.`)
+      ? (terminada ? `Terminó, pero tardó ${duro}; lo normal es de ${rango}.` : `Lenta: lleva ${duro} y todavía no termina; lo normal es de ${rango}.`)
       : terminada ? `Terminó en ${duro}, sin alertas.`
-        : vigilar ? `Va en el día ${dia} con ${avance} del camino. Lo normal es terminar en ${rango}: conviene vigilarla.`
-          : `Va normal: día ${dia}, ${avance} del camino.`;
+        : vigilar ? `Lleva ${duro} y ${avance} del camino. Lo normal es terminar en ${rango}: conviene vigilarla.`
+          : `Va normal: lleva ${duro} y ${avance} del camino.`;
   return { puntos, estado, terminada, vigilar, alerta: !terminada && estado !== 'normal', progreso, dias, desde, etiqueta, texto };
 }
 

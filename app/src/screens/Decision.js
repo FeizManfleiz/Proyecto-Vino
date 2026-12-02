@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { decisionActual, decisionDeVino, labExample, useSharedAnalysis } from '../analysis';
 import { Button, Card, Container, KeyboardAvoid, P } from '../components';
 import { DecisionDetail, DecisionHero, DecisionOrigin, DecisionPdfButton, RegistrarDecision } from '../decision-ui';
+import { useSharedBodega } from '../lotes';
 import { useReducedMotion } from '../motion';
 import { usePdf } from '../pdf';
 import { C } from '../theme';
@@ -31,6 +32,8 @@ export default function Decision({ wineId }) {
   const wine = (id && history.find(w => w.id === id)) || null;
   const d = wineId ? (wine ? decisionDeVino(wine) : null) : decisionActual(a);
   const vino = wine ? wineLabel(wine) : 'Análisis sin guardar';
+  const { lotes, loteDe } = useSharedBodega();
+  const lote = wine ? loteDe(wine) : lotes.find(l => l.id === a.loteId);
   const labEjemplo = !wineId && d?.fuentes.lab && labExample(a) ? a.base.name : null;
 
   const body = wineId && !wine ? (
@@ -45,7 +48,7 @@ export default function Decision({ wineId }) {
     </Card>
   ) : (
     <>
-      <DecisionHero d={d} vino={vino} />
+      <DecisionHero d={d} vino={vino} lote={lote} ejemplo={wine?.ejemplo} />
       <Card style={{ padding: 20 }}>
         <DecisionDetail d={d} labEjemplo={labEjemplo} />
       </Card>
@@ -55,7 +58,7 @@ export default function Decision({ wineId }) {
           noWine={<Button kind="outline" tone="wine" icon="back" label="Volver y guardarlo" onPress={() => router.back()} />}
           notaProps={{ onFocus: () => setTimeout(() => scroll.current?.scrollToEnd({ animated: !reduced }), 300) }} />
       </Card>
-      <DecisionPdfButton d={d} vino={vino} labEjemplo={labEjemplo} decision={wine?.decision} pdfBusy={pdfBusy} onPdf={pdf} />
+      <DecisionPdfButton d={d} vino={vino} lote={lote} ejemplo={wine?.ejemplo} labEjemplo={labEjemplo} decision={wine?.decision} pdfBusy={pdfBusy} onPdf={pdf} />
       <DecisionOrigin />
     </>
   );

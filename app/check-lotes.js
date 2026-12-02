@@ -82,7 +82,7 @@ assert.deepStrictEqual([F([]).estado, F([]).progreso, F(undefined).estado], [nul
 assert.strictEqual(F(diaria([1.09])).etiqueta, 'Faltan lecturas');
 const enCurso = F(diaria([1.095, 1.085, 1.065, 1.045]));
 assert.deepStrictEqual([enCurso.estado, enCurso.terminada, enCurso.alerta, +enCurso.progreso.toFixed(6)], ['normal', false, false, 0.5]);
-assert.match(enCurso.texto, /día 4, 50 %/);
+assert.match(enCurso.texto, /lleva 3 días y 50 %/);
 const normal = F(diaria([1.095, 1.08, 1.06, 1.04, 1.02, 1.005, 0.998, 0.995]));
 assert.deepStrictEqual([normal.estado, normal.terminada, normal.progreso, normal.dias, normal.desde], ['normal', true, 1, 7, null]);
 assert.strictEqual(F([...diaria([1.095, 1.06, 1.02, 0.994])].reverse()).progreso, 1, 'lecturas desordenadas');

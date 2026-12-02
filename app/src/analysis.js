@@ -173,11 +173,11 @@ export function decisionDeVino(w) {
 
 // "Guardar en Mis vinos": nombre opcional y año de cosecha validado. `a` = useAnalysis() o useSharedAnalysis().
 // `what` = queSeGuarda(a); `note` lo explica antes de guardar. Al guardar, el análisis queda como ese vino (markSaved).
-// `lotes`: con un lote elegido (a.loteId) el vino se guarda en él y el año es el de su cosecha. Sin lote, todo igual.
-export function useSaveWine({ a, history, save, lotes = [] }) {
+// `bodega` (lotes.js): con un lote elegido (a.loteId) el vino se guarda en él y el año es el de su cosecha. Sin lote, todo igual.
+export function useSaveWine({ a, history, save, bodega }) {
   const [wineName, setWineName] = useState('');
   const [typedVintage, setVintage] = useState(null); // null: sin tocar, es el del lote o vacío
-  const lote = lotes.find(l => l.id === a.loteId) ?? null;
+  const lote = bodega?.lotes.find(l => l.id === a.loteId) ?? null;
   const vintage = typedVintage ?? (lote ? String(lote.cosecha) : '');
   const [saveMsg, setSaveMsg] = useState(null); // { ok: boolean, text }
   const { r, x } = a.live;
@@ -235,5 +235,5 @@ export function useSaveWine({ a, history, save, lotes = [] }) {
   const onLoteChange = id => { a.setLoteId(id); setVintage(null); setSaveMsg(null); };
   const loteAviso = avisoLote(lote, { variedad: c ? a.cata.variedad : null, isRed: what === 'cata' ? 1 : r?.isRed });
 
-  return { wineName, vintage, saveMsg, what, note, lote, loteAviso, onLoteChange, onNameChange, onVintageChange, onSave };
+  return { wineName, vintage, saveMsg, what, note, bodega, lote, loteAviso, onLoteChange, onNameChange, onVintageChange, onSave };
 }

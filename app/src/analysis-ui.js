@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { wineView } from './cata-ui';
 import { Button, Card, Faded, Field, H, Icon, IMG, Kicker, Logo, P, RIPPLE, RIPPLE_ROUND, ScoreBar, Segmented, TIER_STYLE } from './components';
 import model from './model.json';
+import { LoteSelector } from './lotes-ui';
 import { percentile } from './model-core';
 import { fmt, guides, reportBody } from './pdf';
 import { C, F, R, web } from './theme';
@@ -44,12 +45,13 @@ export const CHIP = web
   ? { backgroundColor: 'rgba(255,255,255,0.1)' }
   : { backgroundColor: `${C.ink}e6`, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }; // e6 = 90 %
 
-// Chips del encabezado: vinos guardados y mejor calificación
+// Chips del encabezado: vinos guardados y mejor calificación (los de ejemplo no cuentan)
 export function StatChips({ history, best }) {
+  const n = history.filter(w => !w.ejemplo).length;
   return (
     <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
       {[
-        [`${history.length}`, history.length === 1 ? 'vino guardado' : 'vinos guardados'],
+        [`${n}`, n === 1 ? 'vino guardado' : 'vinos guardados'],
         [best ? best.quality.toFixed(1) : '—', 'tu mejor calificación'],
       ].map(([v, l]) => (
         <View key={l} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, ...CHIP, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -110,12 +112,14 @@ export function AnalysisForm({ a, s, wide, pad, save = true }) {
 // `nameProps`/`yearProps` dejan al celular encadenar el teclado (la web no los pasa y queda igual).
 // `note`: qué se va a guardar (por omisión la de useSaveWine: laboratorio y cata, o sólo la cata). `onSave`: la ficha
 // de cata pide al menos un descriptor. `divider={false}`: sin la línea de arriba, cuando va en su propia tarjeta.
+// Con `s.bodega` también se elige el lote al que va el vino (opcional).
 export function SaveWineSection({ s, wide, nameProps, yearProps, note = s.note, onSave = s.onSave, divider = true }) {
   const save = () => onSave(); // sin el evento del botón o del teclado
   return (
     <View style={divider ? { borderTopWidth: 1, borderTopColor: C.line, marginTop: 8, paddingTop: 20 } : null}>
       <Kicker>GUARDAR EN MIS VINOS</Kicker>
       {note ? <P size={14} color={C.muted} style={{ marginTop: -4, marginBottom: 12, maxWidth: 640 }}>{note}</P> : null}
+      {s.bodega ? <LoteSelector s={s} /> : null}
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 12 : 0, alignItems: wide ? 'flex-end' : 'stretch' }}>
         <Field label="Nombre del vino" value={s.wineName} onChangeText={s.onNameChange}
           placeholder="Ej. Malbec Reserva" maxLength={60} onSubmitEditing={save}
