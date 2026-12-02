@@ -6,6 +6,7 @@ import LOGO from './brand/logo-svg';
 import { LOGO_COLORS } from './components';
 import { notify } from './dialogs';
 import { pdfFileName } from './mobile-logic';
+import { DESTINOS } from './decision-core';
 import { porcentaje, resumenCata } from './sensorial-core';
 import { namedPdf, pdfFonts } from './pdf-files';
 
@@ -136,6 +137,36 @@ ${r.avisos.map(t => `<div class="rec">${esc(t)}</div>`).join('')}
 ${f.n_argentina.toLocaleString('es-MX')} reseñas argentinas de Wine Enthusiast (${f.n.toLocaleString('es-MX')} en total, licencia ${esc(f.licencia)}):
 AUC ${m.auc_argentina.toFixed(2)} en Argentina con la ficha completa y ${m.auc_argentina_solo_percepcion.toFixed(2)} sólo con lo percibido.
 Es una estimación: la decisión final es de la enóloga y de la cata.</small></p>`;
+}
+
+// Tarjeta de decisión en PDF, de una página, para compartir con Sergio: lo mismo que la tarjeta en pantalla, con el
+// origen de cada dato y, si ya decidió, su decisión. `acciones` ya vienen con texto ({ titulo, detalle, paso }) y
+// `origen` trae las notas de origen de la tarjeta ({ lab, cata, reglas }), para que el PDF y la pantalla digan lo mismo.
+export function decisionReportBody(d, { vino, labEjemplo, decision, acciones, origen }) {
+  const fila = (nombre, f, falta, nota) => `<tr><th>${nombre}</th><td>${f ? esc(f.texto) : `<small>${falta}</small>`}</td>
+<td>${f ? esc(f.luz) : 'Falta'}</td><td><small>${esc(nota)}</small></td></tr>`;
+  const ul = xs => `<ul>${xs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  const elegido = decision && DESTINOS[decision.elegido];
+  // Más compacta que los otros reportes: tiene que caber en una hoja aun con las dos fuentes, 2 acciones y una nota larga
+  return `<style>.dec{font-size:13px;line-height:1.45}.dec h1{font-size:26px;margin:0 0 4px;padding-bottom:4px}
+.dec h2{font-size:15px;margin:14px 0 4px}.dec p{margin:4px 0}.dec ul{margin:2px 0;padding-left:20px}
+.dec .big{font-size:38px;line-height:1.1}.dec table.t td,.dec table.t th{padding:4px 6px;font-size:12px}
+.dec .rec{padding:6px 10px;margin:6px 0}</style><div class="dec">
+<h1>Tarjeta de decisión</h1><small>${esc(vino)} · ${new Date().toLocaleString()}</small>
+<h2>Destino recomendado</h2><p class="big">${esc(d.destino.nombre)}</p>
+<p>${esc(d.destino.que)} <b>Confianza ${d.confianza}.</b> ${esc(d.acuerdoTexto)}</p>
+<h2>Fuentes</h2><table class="t"><tr><th>Fuente</th><th>Resultado</th><th>Señal</th><th>Origen</th></tr>
+${fila('Laboratorio', d.fuentes.lab, 'Sin análisis', `${origen.lab}${labEjemplo ? ` Valores de ejemplo «${labEjemplo}».` : ''}`)}
+${fila('Cata', d.fuentes.cata, 'Sin ficha de cata', origen.cata)}</table>
+<h2>Por qué</h2>${ul(d.razones)}
+<h2>Qué haría primero</h2>${acciones.length
+    ? acciones.map(k => `<div class="rec"><b>${esc(k.titulo)}</b> · ${esc(k.detalle)}<br>Primer paso: ${esc(k.paso)}</div>`).join('')
+    : `<p>${d.fuentes.lab ? 'El vino ya está cerca del perfil de los vinos de calidad alta: no hay ajustes prioritarios.' : 'Sin análisis de laboratorio no hay acciones de proceso.'}</p>`}
+<h2>Qué falta</h2>${d.falta.length ? ul(d.falta) : '<p>Nada: hay laboratorio y una cata completa.</p>'}
+${elegido ? `<h2>Decisión registrada</h2><p><b>${esc(elegido.nombre)}</b> · ${new Date(decision.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
+${decision.elegido === decision.recomendado ? ' · aceptó la recomendación' : ` · la tarjeta recomendaba ${esc(DESTINOS[decision.recomendado]?.nombre ?? decision.recomendado)}`}</p>
+${decision.nota ? `<p>Nota: ${esc(decision.nota)}</p>` : ''}` : ''}
+<p><small>${esc(origen.reglas)}</small></p></div>`;
 }
 
 // Tabla de referencia generada desde model.json para que no se desactualice al reentrenar

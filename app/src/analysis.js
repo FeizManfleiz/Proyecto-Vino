@@ -1,6 +1,8 @@
 // Lógica del análisis, compartida por el dashboard web (Predictor.js) y las pestañas Analizar y Mejorar del celular.
-// Incluye la ficha de cata: el laboratorio y la cata del mismo vino viven juntos (la tarjeta de decisión leerá los dos).
+// Incluye la ficha de cata: el laboratorio y la cata del mismo vino viven juntos, y la tarjeta de decisión lee los dos.
 import { createContext, useContext, useMemo, useState } from 'react';
+import { decidir, labResumen } from './decision-core';
+import { analysisSnapshot, sameSnapshot } from './mobile-logic';
 import model from './model.json';
 import { improve, percentile, predict } from './model-core';
 import sensorial from './sensorial.json';
@@ -10,6 +12,11 @@ import { wineLabel } from './wines';
 
 const DESCRIPTOR_IDS = new Set(descriptores(sensorial).map(d => d.id));
 const VARIEDAD_INICIAL = 'CS';
+
+// La cata de un vino guardado tal como se carga: ids que una versión nueva del modelo ya no tenga se ignoran en vez de
+// romper, y una variedad desconocida vuelve a la inicial
+const variedadDe = c => (sensorial.variedades[c?.variedad] ? c.variedad : VARIEDAD_INICIAL);
+const marcadosDe = c => (c?.marcados ?? []).filter(id => DESCRIPTOR_IDS.has(id));
 
 const parse = values => values.map(v => Number(String(v).replace(',', '.')));
 const badFields = (values, x) => x.map((v, i) => !Number.isFinite(v) || v < 0 || String(values[i]).trim() === '');
@@ -66,11 +73,11 @@ export function useAnalysis() {
       return n;
     });
   };
-  // La cata de un vino guardado, o ninguna. Ids que una versión nueva del modelo ya no tenga se ignoran en vez de romper.
+  // La cata de un vino guardado, o ninguna
   const loadCata = c => {
     setCleared(null);
-    setVariedad(sensorial.variedades[c?.variedad] ? c.variedad : VARIEDAD_INICIAL);
-    setMarcados(new Set((c?.marcados ?? []).filter(id => DESCRIPTOR_IDS.has(id))));
+    setVariedad(variedadDe(c));
+    setMarcados(new Set(marcadosDe(c)));
   };
   const clearCata = () => { setCleared(marcados); setMarcados(new Set()); };
   const undoClear = () => { if (cleared) setMarcados(cleared); setCleared(null); };
@@ -82,14 +89,25 @@ export function useAnalysis() {
   // Celular: qué muestra Analizar, 'lab' o 'cata' (la web muestra los dos y no lo lee)
   const [mode, setMode] = useState('lab');
 
+  // El vino guardado que se abrió o se acaba de guardar, con la foto del análisis en ese momento. `openedId` es su id
+  // mientras nada cambie: la tarjeta de decisión registra la decisión en ese vino. Si algo cambia, es otro análisis.
+  const [opened, setOpened] = useState(null);
+  const openedId = opened && sameSnapshot(opened.snap, analysisSnapshot({ values, type, variedad, marcados })) ? opened.id : null;
+  const markSaved = id => setOpened({ id, snap: analysisSnapshot({ values, type, variedad, marcados }) });
+
   // Abre un vino de Mis vinos con su laboratorio y su cata. Si es "Sin laboratorio", el formulario vuelve al ejemplo
   // «Tinto» sin tocar (así, al volver a guardarlo, esos valores de ejemplo no se guardan como si fueran de este vino)
   // y el celular lo muestra en Cata.
   const openWine = w => {
+    const vals = w.values ?? PRESETS.Tinto;
     if (w.values) loadValues(w.values, null, wineLabel(w));
     else loadValues(PRESETS.Tinto, 'Tinto');
     loadCata(w.cata);
     setMode(w.values ? 'lab' : 'cata');
+    setOpened({
+      id: w.id,
+      snap: analysisSnapshot({ values: vals.map(v => String(+v)), type, variedad: variedadDe(w.cata), marcados: marcadosDe(w.cata) }),
+    });
   };
 
   const toggleSim = f => setSim(s => { const n = new Set(s); n.has(f) ? n.delete(f) : n.add(f); return n; });
@@ -104,7 +122,10 @@ export function useAnalysis() {
     setEdited(true);
   };
 
-  return { values, preset, type, setType, sim, live, simulated, base, edited, setField, loadValues, toggleSim, clearSim, applySim, cata, openWine, mode, setMode };
+  return {
+    values, preset, type, setType, sim, live, simulated, base, edited, setField, loadValues, toggleSim, clearSim, applySim,
+    cata, openWine, mode, setMode, openedId, markSaved,
+  };
 }
 
 // Celular: Analizar y Mejorar leen y cambian el MISMO análisis (una sola fuente de verdad), igual que Mis vinos con
@@ -118,18 +139,42 @@ export function AnalysisProvider({ children }) {
 
 export const useSharedAnalysis = () => useContext(Analysis);
 
+// Qué se guarda en Mis vinos, y qué lee la tarjeta de decisión: 'lab' (sólo laboratorio, como antes), 'both'
+// (laboratorio + cata) o 'cata': con algo marcado en la ficha y el laboratorio en un ejemplo sin tocar, se guarda sólo
+// la cata y el vino queda "Sin laboratorio" (quality null). null si el laboratorio tiene valores inválidos.
+export const labExample = a => a.base?.kind === 'example' && !a.edited;
+export function queSeGuarda(a) {
+  if (!a.live.r) return null;
+  if (!a.cata.r) return 'lab';
+  return labExample(a) ? 'cata' : 'both';
+}
+
+// Tarjeta de decisión del análisis en pantalla: las mismas fuentes que se guardarían. Un laboratorio inválido no cuenta
+// (la tarjeta dice que falta). null si no hay ninguna fuente.
+export function decisionActual(a) {
+  const { r, x } = a.live;
+  const lab = r && queSeGuarda(a) !== 'cata' ? labResumen(model, x, r) : null;
+  return decidir({ lab, cata: a.cata.r });
+}
+
+// Tarjeta de decisión de un vino de Mis vinos, recalculada con sus datos guardados (como se abre en Analizar)
+export function decisionDeVino(w) {
+  const x = w.values?.map(Number);
+  const lab = x ? labResumen(model, x, predict(model, x, w.isRed)) : null;
+  const ids = marcadosDe(w.cata);
+  const cata = ids.length ? scoreCata(sensorial, ids, variedadDe(w.cata)) : null;
+  return decidir({ lab, cata });
+}
+
 // "Guardar en Mis vinos": nombre opcional y año de cosecha validado. `a` = useAnalysis() o useSharedAnalysis().
-// Qué se guarda (`what`): 'lab' (sólo laboratorio, como antes), 'both' (laboratorio + cata) o 'cata': con algo marcado
-// en la ficha y el laboratorio en un ejemplo sin tocar, se guarda sólo la cata y el vino queda "Sin laboratorio"
-// (quality null). null si el laboratorio tiene valores inválidos. `note` lo explica antes de guardar.
+// `what` = queSeGuarda(a); `note` lo explica antes de guardar. Al guardar, el análisis queda como ese vino (markSaved).
 export function useSaveWine({ a, history, save }) {
   const [wineName, setWineName] = useState('');
   const [vintage, setVintage] = useState('');
   const [saveMsg, setSaveMsg] = useState(null); // { ok: boolean, text }
   const { r, x } = a.live;
   const c = a.cata.r;
-  const labExample = a.base?.kind === 'example' && !a.edited;
-  const what = !r ? null : c ? (labExample ? 'cata' : 'both') : 'lab';
+  const what = queSeGuarda(a);
   const pct = c ? `${porcentaje(c.prob)} % premium` : '';
   const note = what === 'both' ? `Se guardan el análisis de laboratorio (${r.quality.toFixed(1)}/10) y la ficha de cata (${pct}).`
     : what === 'cata' ? `Se guarda sólo la ficha de cata (${pct}): el laboratorio sigue en el ejemplo «${a.base.name}» y no se guarda.`
@@ -161,7 +206,8 @@ export function useSaveWine({ a, history, save }) {
       : { name, vintage: year || null, values: null, quality: null, tier: null, isRed: 1, cata };
     const detail = withLab ? `${r.quality.toFixed(1)}/10${cata ? ` · cata ${pct}` : ''}` : `cata ${pct}, sin laboratorio`;
     try {
-      await save(item);
+      const saved = await save(item);
+      if (saved?.id) a.markSaved(saved.id);
       setSaveMsg({ ok: true, text: `Guardado en Mis vinos: ${name}${year ? ` · ${year}` : ''} (${detail})` });
       setWineName(''); setVintage('');
     } catch {

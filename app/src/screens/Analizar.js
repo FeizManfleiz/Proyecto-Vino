@@ -6,7 +6,7 @@ import { BAR_SPACE, LiveScoreBar, MobileAnalysisForm, useAnalysisFlow } from '..
 import { ModelNote, SaveWineSection, StatChips, Tip } from '../analysis-ui';
 import { CATA_YEAR_ACCESSORY, CataHowSheet, CataKeyboardBar, CataScoreBar, ModeSwitch, useResultBar } from '../cata-mobile';
 import { CataDetail, CataFields, CataNote, CataSummary } from '../cata-ui';
-import { Card, Container, IMG, KeyboardAvoid, P, TabHeader } from '../components';
+import { Button, Card, Container, IMG, KeyboardAvoid, P, TabHeader } from '../components';
 import { markTipSeen, tipSeen } from '../history';
 import { TabScroll } from '../mobile-ui';
 import { usePdf } from '../pdf';
@@ -73,6 +73,11 @@ export default function Analizar({ wineId, onWineOpened, showResult, onResultSho
   useEffect(() => {
     if (showResult) revealResult();
   }, [showResult]);
+  // Con al menos una fuente (laboratorio válido o cata), la tarjeta de decisión se abre encima de las pestañas
+  const decision = a.live.r || a.cata.r ? (
+    <Button kind="outline" tone="wine" icon="decision" label="Ver tarjeta de decisión" onPress={() => router.push('/decision')} />
+  ) : null;
+
   const onLabResultLayout = e => {
     flow.onResultLayout(e);
     if (pendingResult.current && e.nativeEvent.layout.height) { pendingResult.current = false; flow.scrollToResult(); }
@@ -100,6 +105,7 @@ export default function Analizar({ wineId, onWineOpened, showResult, onResultSho
             <ResultDetail a={a} pdfBusy={pdfBusy} onPdf={pdf} />
           </View>
           <ImproveLink a={a} onPress={() => router.navigate('/mejorar')} />
+          {decision}
           <ModelNote />
         </Container>
 
@@ -116,6 +122,7 @@ export default function Analizar({ wineId, onWineOpened, showResult, onResultSho
             <CataSummary r={a.cata.r} />
             <CataDetail a={a} pdfBusy={pdfBusy} onPdf={pdf} onHow={() => setHowOpen(true)} />
           </View>
+          {decision}
           <CataNote />
         </Container>
       </TabScroll>

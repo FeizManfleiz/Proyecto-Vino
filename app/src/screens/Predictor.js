@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useAnalysis, useSaveWine } from '../analysis';
 import { AnalysisForm, GuidesCard, HistoryCard, ModelNote, RecsCard, ResultCard, SaveWineSection, StatChips, Tip } from '../analysis-ui';
 import { CataCard, CataResultPanel } from '../cata-ui';
+import { DecisionCard, DecisionSummary } from '../decision-ui';
 import { Button, Card, Container, Faded, H, Icon, IMG, Logo, NavBar, P } from '../components';
 import { markTipSeen, tipSeen } from '../history';
+import { useReducedMotion } from '../motion';
 import { usePdf } from '../pdf';
 import { C, F } from '../theme';
 import { useWineHistory } from '../wines';
@@ -13,10 +15,12 @@ import { useWineHistory } from '../wines';
 // La lógica vive en src/analysis.js y las tarjetas en src/analysis-ui.js, compartidas con las pestañas.
 export default function Predictor({ user, onSignOut }) {
   const a = useAnalysis();
-  const { history, save, remove, best } = useWineHistory(user.email);
+  const { history, save, update, remove, best } = useWineHistory(user.email);
   const s = useSaveWine({ a, history, save });
   const [pdfBusy, pdf] = usePdf();
   const [showTip, setShowTip] = useState(false);
+  const decisionRef = useRef(null);
+  const reduced = useReducedMotion();
   const { width } = useWindowDimensions();
   const wide = width >= 900; // laptop: formulario y resultado lado a lado
   const pad = wide ? 32 : 20;
@@ -30,6 +34,21 @@ export default function Predictor({ user, onSignOut }) {
   const resultCard = <ResultCard a={a} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />;
   const recsCard = <RecsCard a={a} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />;
   const historyCard = <HistoryCard history={history} best={best} wide={wide} onOpen={a.openWine} onDelete={w => remove(w.id)} />;
+  const decisionCard = (
+    <View ref={decisionRef} style={{ width: '100%' }}>
+      <DecisionCard a={a} history={history} update={update} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />
+    </View>
+  );
+  // Del resumen a la tarjeta completa: baja hasta ella (bajo la barra fija) y le pasa el foco para teclado y lector
+  const verTarjeta = () => {
+    const el = decisionRef.current;
+    if (!el?.scrollIntoView) return;
+    el.style.scrollMarginTop = '88px';
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    el.setAttribute('tabindex', '-1');
+    el.style.outline = 'none';
+    el.focus({ preventScroll: true });
+  };
   const guidesCard = <GuidesCard wide={wide} pdfBusy={pdfBusy} onPdf={pdf} />;
 
   // ---------- Pantalla ----------
@@ -64,17 +83,19 @@ export default function Predictor({ user, onSignOut }) {
 
         {/* En laptop las dos columnas llegan hasta abajo: así el resultado de la cata puede quedarse fijo arriba */}
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: wide ? 'stretch' : 'flex-start' }}>
-          {/* Columna izquierda: laboratorio, ficha de cata, guardar los dos (+ recomendaciones en laptop) */}
+          {/* Columna izquierda: laboratorio, ficha de cata, guardar los dos (+ tarjeta de decisión y recomendaciones en laptop) */}
           <View style={{ flex: wide ? 7 : undefined, width: wide ? undefined : '100%', gap: 24 }}>
             <AnalysisForm a={a} s={s} wide={wide} pad={pad} save={false} />
             <CataCard a={a} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} inlineResult={!wide} />
             <Card style={{ padding: pad }}><SaveWineSection s={s} wide={wide} divider={false} /></Card>
+            {wide && decisionCard}
             {wide && recsCard}
           </View>
 
-          {/* Columna derecha: resultado, historial, guías y, en laptop, el resultado de la cata */}
+          {/* Columna derecha: resultado, tarjeta de decisión (en laptop, su resumen), historial, guías y, en laptop, el resultado de la cata */}
           <View style={{ flex: wide ? 5 : undefined, width: wide ? undefined : '100%', gap: 24 }}>
             {resultCard}
+            {wide ? <DecisionSummary a={a} history={history} pad={pad} onOpen={verTarjeta} /> : decisionCard}
             {!wide && recsCard}
             {historyCard}
             {guidesCard}

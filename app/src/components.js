@@ -40,6 +40,7 @@ const ICONS = {
   share: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13',
   trend: 'M22 7l-8.5 8.5-5-5L2 17M16 7h6v6', // pestaña Mejorar: subir la calificación
   sliders: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4', // simulador de ajustes
+  decision: 'M9 4H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 14l2 2 4-4', // tarjeta de decisión
 };
 
 // Respuesta al toque en Android (la web usa los estados hover de cada control y no cambia)

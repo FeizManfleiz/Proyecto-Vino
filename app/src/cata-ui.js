@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AccessibilityInfo, LayoutAnimation, Platform, Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Button, Card, H, Icon, Kicker, P, RIPPLE, RIPPLE_ROUND, ScoreBar, TextLink, TIER_STYLE } from './components';
+import { DESTINOS } from './decision-core';
 import { hasQuality } from './mobile-logic';
 import { useReducedMotion } from './motion';
 import { cataReportBody } from './pdf';
@@ -24,19 +25,21 @@ export const NIVEL_STYLE = { 'Premium probable': [C.sand, C.ink], 'En el límite
 
 // Cómo se ve un vino guardado en Mis vinos (web y celular). Con laboratorio: su calificación en el recuadro, y la cata
 // en la línea de abajo si la tiene. "Sin laboratorio": su probabilidad de premium en el recuadro, con el color de su
-// nivel, y la variedad abajo. `meta`: los datos de la línea de abajo; `a11y`: lo que el recuadro dice con palabras.
+// nivel, y la variedad abajo. `meta`: los datos de la línea de abajo, con la decisión registrada al final si la hay;
+// `a11y`: lo que el recuadro dice con palabras.
 export function wineView(w) {
   const pct = Number.isFinite(w.cata?.prob) ? porcentaje(w.cata.prob) : null; // un registro dañado no muestra "NaN"
+  const decidido = DESTINOS[w.decision?.elegido] && `Decidido: ${DESTINOS[w.decision.elegido].nombre}`;
   if (hasQuality(w)) {
     const [bg, fg] = TIER_STYLE[w.tier] ?? [C.cream, C.ink];
     const q = w.quality.toFixed(1);
-    return { bg, fg, badge: q, a11y: `calidad ${q}`, meta: [w.isRed ? 'Tinto' : 'Blanco', pct != null && `cata ${pct} %`] };
+    return { bg, fg, badge: q, a11y: `calidad ${q}`, meta: [w.isRed ? 'Tinto' : 'Blanco', pct != null && `cata ${pct} %`, decidido] };
   }
   const [bg, fg] = NIVEL_STYLE[w.cata?.nivel] ?? [C.cream, C.ink];
   return {
     bg, fg, badge: pct != null ? `${pct}%` : '—',
     a11y: pct != null ? `${w.cata.nivel ?? 'Cata'}, ${pct} % de probabilidad de premium en la cata` : 'sin datos',
-    meta: ['Sin laboratorio', sensorial.variedades[w.cata?.variedad]?.nombre],
+    meta: ['Sin laboratorio', sensorial.variedades[w.cata?.variedad]?.nombre, decidido],
   };
 }
 
