@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { loadHistory, removeWine, saveWine } from './history';
+import { bestWine } from './mobile-logic';
 
 export const wineLabel = w => `${w.name}${w.vintage ? ` · ${w.vintage}` : ''}`;
 
@@ -16,7 +17,7 @@ export function useWineHistory(email) {
 
   const save = useCallback(async item => setHistory(await saveWine(email, item)), [email]);
   const remove = useCallback(async id => setHistory(await removeWine(email, id)), [email]);
-  const best = useMemo(() => history.reduce((m, w) => (w.quality > (m?.quality ?? -1) ? w : m), null), [history]);
+  const best = useMemo(() => bestWine(history), [history]); // los vinos sin laboratorio no cuentan
 
   return useMemo(() => ({ history, save, remove, best }), [history, save, remove, best]);
 }
