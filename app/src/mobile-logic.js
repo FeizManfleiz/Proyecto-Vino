@@ -1,12 +1,21 @@
 // Lógica de las pantallas del celular sin React Native: check.js también la prueba con node.
 
+// Un vino guardado sólo con la ficha de cata no tiene calificación de laboratorio ("Sin laboratorio")
+export const hasQuality = w => Number.isFinite(w?.quality);
+
 // Mis vinos en el orden elegido, sin cambiar la lista original.
-// 'date': el guardado más reciente primero. 'quality': la calificación más alta primero y, si empatan, el más reciente.
+// 'date': el guardado más reciente primero. 'quality': la calificación más alta primero y, si empatan, el más reciente;
+// los vinos sin laboratorio van al final, también del más reciente al más antiguo.
 export function sortWines(list, by) {
   const time = w => Date.parse(w.date) || 0;
   const newest = (a, b) => time(b) - time(a);
-  return [...list].sort(by === 'quality' ? (a, b) => b.quality - a.quality || newest(a, b) : newest);
+  const byQuality = (a, b) => hasQuality(b) - hasQuality(a) || (hasQuality(a) && hasQuality(b) ? b.quality - a.quality : 0) || newest(a, b);
+  return [...list].sort(by === 'quality' ? byQuality : newest);
 }
+
+// "Tu mejor calificación": el vino de calidad más alta; en empate, el primero de la lista (el más reciente).
+// Los vinos sin laboratorio no cuentan. null si no hay ninguno con calificación.
+export const bestWine = list => list.reduce((m, w) => (hasQuality(w) && w.quality > (m?.quality ?? -Infinity) ? w : m), null);
 
 // Nombre del PDF al compartirlo: el título sin los caracteres que Windows, Android o iOS no aceptan en un nombre de
 // archivo (\ / : * ? " < > |), conservando los acentos. Con `date` (el reporte) se agrega el día: "… 2026-11-25.pdf".

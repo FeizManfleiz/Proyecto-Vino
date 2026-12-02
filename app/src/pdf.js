@@ -6,6 +6,7 @@ import LOGO from './brand/logo-svg';
 import { LOGO_COLORS } from './components';
 import { notify } from './dialogs';
 import { pdfFileName } from './mobile-logic';
+import { porcentaje, resumenCata } from './sensorial-core';
 import { namedPdf, pdfFonts } from './pdf-files';
 
 const native = Platform.OS !== 'web';
@@ -114,6 +115,27 @@ ${recsHtml(recs, labels)}
 <h2>Datos ingresados</h2><table class="t">${rows}</table>
 <p><small>Modelo de regresión lineal entrenado con ${model.metrics.n} vinos (error medio ±${model.metrics.mae.toFixed(2)} puntos).
 El perfil de sabor se deduce por reglas enológicas, no por cata.</small></p>`;
+}
+
+// Ficha de cata en PDF: el resultado tal como lo da scoreCata (resumenCata), lo marcado por sección y de dónde sale el
+// modelo. No depende del laboratorio: sirve también para los vinos "Sin laboratorio".
+export function cataReportBody(sensorial, r, marcados, variedad) {
+  const sel = new Set(marcados);
+  const { metricas: m, fuente: f } = sensorial;
+  const rows = sensorial.secciones.map(s => {
+    const ds = s.descriptores.filter(d => sel.has(d.id)).map(d => esc(d.etiqueta));
+    return `<tr><th>${esc(s.titulo)}</th><td>${ds.length ? ds.join(', ') : '<small>Sin marcar</small>'}</td></tr>`;
+  }).join('');
+  return `<h1>Ficha de cata</h1><small>${new Date().toLocaleString()}</small>
+<p><b>Variedad:</b> ${esc(sensorial.variedades[variedad].nombre)}</p>
+<h2>Resultado</h2><p class="big">${porcentaje(r.prob)} %</p>
+<p>${esc(resumenCata(r))}</p>
+${r.avisos.map(t => `<div class="rec">${esc(t)}</div>`).join('')}
+<h2>Lo que se marcó</h2><table class="t">${rows}</table>
+<p><small>Probabilidad de que un crítico califique el vino con 90 puntos o más. Modelo entrenado con
+${f.n_argentina.toLocaleString('es-MX')} reseñas argentinas de Wine Enthusiast (${f.n.toLocaleString('es-MX')} en total, licencia ${esc(f.licencia)}):
+AUC ${m.auc_argentina.toFixed(2)} en Argentina con la ficha completa y ${m.auc_argentina_solo_percepcion.toFixed(2)} sólo con lo percibido.
+Es una estimación: la decisión final es de la enóloga y de la cata.</small></p>`;
 }
 
 // Tabla de referencia generada desde model.json para que no se desactualice al reentrenar

@@ -1,0 +1,419 @@
+{
+ "version": "2026-12-01",
+ "objetivo": "Probabilidad de que un crítico califique el vino con 90 puntos o más (premium), según la ficha de cata.",
+ "fuente": {
+  "datos": "Wine Enthusiast, winemag-data-130k-v2 (Kaggle)",
+  "licencia": "CC BY-NC-SA 4.0",
+  "n": 15212,
+  "n_argentina": 2060,
+  "variedades": {
+   "CS": 8840,
+   "MA": 2446,
+   "BO": 98,
+   "SY": 3828
+  },
+  "estructura": "WSET Level 3 Systematic Approach to Tasting Wine (nariz, boca, final, calidad BLIC)"
+ },
+ "metricas": {
+  "auc_mundo": 0.84,
+  "auc_argentina": 0.935,
+  "brier_argentina": 0.077,
+  "tasa_base_argentina": 0.223,
+  "tasa_base_mundo": 0.43,
+  "peso_argentina": 6.0,
+  "auc_argentina_solo_percepcion": 0.846,
+  "mae_puntos_argentina": 1.646
+ },
+ "calibracion_argentina": [
+  {
+   "desde": 0,
+   "hasta": 0.2,
+   "n": 1413,
+   "premium_real": 0.04246284501061571,
+   "p_media": 0.05682688533980488
+  },
+  {
+   "desde": 0.2,
+   "hasta": 0.4,
+   "n": 222,
+   "premium_real": 0.3063063063063063,
+   "p_media": 0.2858009236438301
+  },
+  {
+   "desde": 0.4,
+   "hasta": 0.6,
+   "n": 107,
+   "premium_real": 0.4205607476635514,
+   "p_media": 0.49307487804794564
+  },
+  {
+   "desde": 0.6,
+   "hasta": 1,
+   "n": 318,
+   "premium_real": 0.89937106918239,
+   "p_media": 0.8262228304977774
+  }
+ ],
+ "intercepto": -2.9492,
+ "puntos_base": 85.907,
+ "variedades": {
+  "CS": {
+   "nombre": "Cabernet Sauvignon",
+   "peso": 0.0,
+   "puntos": 0.0
+  },
+  "MA": {
+   "nombre": "Malbec",
+   "peso": 0.4057,
+   "puntos": 0.182
+  },
+  "BO": {
+   "nombre": "Bonarda",
+   "peso": -0.5622,
+   "puntos": -0.127
+  },
+  "SY": {
+   "nombre": "Syrah",
+   "peso": 0.4851,
+   "puntos": 0.514
+  }
+ },
+ "bandas": [
+  {
+   "desde": 0.6,
+   "nivel": "Premium probable"
+  },
+  {
+   "desde": 0.35,
+   "nivel": "En el límite"
+  },
+  {
+   "desde": 0,
+   "nivel": "No premium"
+  }
+ ],
+ "secciones": [
+  {
+   "id": "vista",
+   "titulo": "Vista",
+   "ayuda": "Lo que ves al inclinar la copa",
+   "descriptores": [
+    {
+     "id": "color_profundo",
+     "etiqueta": "Color profundo / opaco",
+     "ayuda": "Púrpura o rubí intenso, no ves a través",
+     "peso": 0.0321,
+     "puntos": 0.384,
+     "frecuencia_ar": 0.063
+    },
+    {
+     "id": "color_ligero",
+     "etiqueta": "Color ligero / evolucionado",
+     "ayuda": "Pálido, teja o marrón en el borde",
+     "peso": -0.1552,
+     "puntos": -0.007,
+     "frecuencia_ar": 0.002
+    }
+   ]
+  },
+  {
+   "id": "nariz",
+   "titulo": "Nariz",
+   "ayuda": "Lo que hueles en la copa",
+   "descriptores": [
+    {
+     "id": "frutos_negros",
+     "etiqueta": "Frutos negros",
+     "ayuda": "Mora, cassis, cereza negra, arándano",
+     "peso": 0.4057,
+     "puntos": 0.691,
+     "frecuencia_ar": 0.509
+    },
+    {
+     "id": "frutos_rojos",
+     "etiqueta": "Frutos rojos",
+     "ayuda": "Frambuesa, cereza, fresa, grosella",
+     "peso": -0.208,
+     "puntos": -0.056,
+     "frecuencia_ar": 0.251
+    },
+    {
+     "id": "ciruela",
+     "etiqueta": "Ciruela",
+     "ayuda": "Ciruela fresca o madura",
+     "peso": -0.1623,
+     "puntos": 0.072,
+     "frecuencia_ar": 0.371
+    },
+    {
+     "id": "floral",
+     "etiqueta": "Floral / violeta",
+     "ayuda": "Violeta, lavanda, pétalo de rosa",
+     "peso": 0.6958,
+     "puntos": 1.207,
+     "frecuencia_ar": 0.066
+    },
+    {
+     "id": "pimienta",
+     "etiqueta": "Pimienta negra",
+     "ayuda": "Típica del Syrah",
+     "peso": 0.1497,
+     "puntos": 0.305,
+     "frecuencia_ar": 0.11
+    },
+    {
+     "id": "especias",
+     "etiqueta": "Especias dulces",
+     "ayuda": "Clavo, canela, anís, regaliz",
+     "peso": 0.2324,
+     "puntos": 0.475,
+     "frecuencia_ar": 0.356
+    },
+    {
+     "id": "mineral",
+     "etiqueta": "Mineral / grafito",
+     "ayuda": "Piedra mojada, grafito, tiza",
+     "peso": 0.9941,
+     "puntos": 1.288,
+     "frecuencia_ar": 0.056
+    },
+    {
+     "id": "roble",
+     "etiqueta": "Roble",
+     "ayuda": "Vainilla, tostado, ahumado, cedro",
+     "peso": 0.3587,
+     "puntos": 0.603,
+     "frecuencia_ar": 0.454
+    },
+    {
+     "id": "chocolate",
+     "etiqueta": "Chocolate / café",
+     "ayuda": "Cacao, moka, espresso",
+     "peso": 0.5547,
+     "puntos": 0.752,
+     "frecuencia_ar": 0.26
+    },
+    {
+     "id": "terciarios",
+     "etiqueta": "Cuero, tabaco, tierra",
+     "ayuda": "Notas de evolución en botella o barrica",
+     "peso": 0.3041,
+     "puntos": 0.371,
+     "frecuencia_ar": 0.242
+    },
+    {
+     "id": "sobremaduro",
+     "etiqueta": "Sobremaduro / mermelada",
+     "ayuda": "Pasa, fruta cocida, licorosa",
+     "peso": -0.1562,
+     "puntos": -0.498,
+     "frecuencia_ar": 0.312
+    },
+    {
+     "id": "herbaceo",
+     "etiqueta": "Verde / herbáceo",
+     "ayuda": "Pimiento verde, tallo, hoja",
+     "peso": -0.5721,
+     "puntos": -0.627,
+     "frecuencia_ar": 0.338
+    },
+    {
+     "id": "defecto",
+     "etiqueta": "Reducido / defecto",
+     "ayuda": "Huevo, azufre, humedad, vinagre",
+     "peso": -0.8672,
+     "puntos": -0.734,
+     "frecuencia_ar": 0.144
+    }
+   ]
+  },
+  {
+   "id": "boca",
+   "titulo": "Boca",
+   "ayuda": "Lo que sientes al probar",
+   "descriptores": [
+    {
+     "id": "acidez_fresca",
+     "etiqueta": "Acidez fresca",
+     "ayuda": "Saliva al probar, vino vivo",
+     "peso": 0.1823,
+     "puntos": 0.474,
+     "frecuencia_ar": 0.102
+    },
+    {
+     "id": "acida",
+     "etiqueta": "Ácida / agria",
+     "ayuda": "Acidez punzante, agria",
+     "peso": -0.2113,
+     "puntos": -0.252,
+     "frecuencia_ar": 0.1
+    },
+    {
+     "id": "cuerpo_completo",
+     "etiqueta": "Cuerpo completo",
+     "ayuda": "Denso, concentrado, con peso",
+     "peso": 0.6265,
+     "puntos": 0.852,
+     "frecuencia_ar": 0.135
+    },
+    {
+     "id": "cuerpo_ligero",
+     "etiqueta": "Cuerpo ligero / diluido",
+     "ayuda": "Aguado, flaco, hueco",
+     "peso": -1.0322,
+     "puntos": -1.713,
+     "frecuencia_ar": 0.041
+    },
+    {
+     "id": "intenso",
+     "etiqueta": "Sabor intenso",
+     "ayuda": "Expresivo, sabores marcados",
+     "peso": 0.8075,
+     "puntos": 0.989,
+     "frecuencia_ar": 0.126
+    },
+    {
+     "id": "alcoholico",
+     "etiqueta": "Alcohólico / caliente",
+     "ayuda": "Quema al final",
+     "peso": -0.4797,
+     "puntos": -0.705,
+     "frecuencia_ar": 0.126
+    },
+    {
+     "id": "confitado",
+     "etiqueta": "Dulzón / confitado",
+     "ayuda": "Caramelo, almíbar",
+     "peso": -0.7502,
+     "puntos": -1.52,
+     "frecuencia_ar": 0.089
+    }
+   ]
+  },
+  {
+   "id": "textura",
+   "titulo": "Taninos y textura",
+   "ayuda": "Cómo se siente en la boca",
+   "descriptores": [
+    {
+     "id": "sedoso",
+     "etiqueta": "Sedoso",
+     "ayuda": "Pasa como seda, sin raspar",
+     "peso": 1.2061,
+     "puntos": 1.222,
+     "frecuencia_ar": 0.003
+    },
+    {
+     "id": "aterciopelado",
+     "etiqueta": "Aterciopelado",
+     "ayuda": "Suave pero con cuerpo",
+     "peso": 0.9972,
+     "puntos": 1.104,
+     "frecuencia_ar": 0.0
+    },
+    {
+     "id": "taninos_finos",
+     "etiqueta": "Taninos finos",
+     "ayuda": "Pulidos, de grano fino, maduros",
+     "peso": 0.357,
+     "puntos": 0.339,
+     "frecuencia_ar": 0.005
+    },
+    {
+     "id": "redondo",
+     "etiqueta": "Suave / redondo",
+     "ayuda": "Amable, sin aristas",
+     "peso": 0.3663,
+     "puntos": 0.189,
+     "frecuencia_ar": 0.196
+    },
+    {
+     "id": "taninos_firmes",
+     "etiqueta": "Taninos firmes",
+     "ayuda": "Estructura, agarre",
+     "peso": 0.1946,
+     "puntos": 0.274,
+     "frecuencia_ar": 0.204
+    },
+    {
+     "id": "asperos",
+     "etiqueta": "Ásperos / secantes",
+     "ayuda": "Raspan, secan la boca, amargos",
+     "peso": -0.7042,
+     "puntos": -0.835,
+     "frecuencia_ar": 0.23
+    }
+   ]
+  },
+  {
+   "id": "final",
+   "titulo": "Final",
+   "ayuda": "Cuánto dura el sabor al tragar",
+   "descriptores": [
+    {
+     "id": "final_largo",
+     "etiqueta": "Final largo",
+     "ayuda": "El sabor sigue varios segundos",
+     "peso": 0.8167,
+     "puntos": 0.874,
+     "frecuencia_ar": 0.026
+    },
+    {
+     "id": "final_corto",
+     "etiqueta": "Final corto",
+     "ayuda": "Desaparece enseguida",
+     "peso": -0.8739,
+     "puntos": -0.924,
+     "frecuencia_ar": 0.013
+    }
+   ]
+  },
+  {
+   "id": "conclusion",
+   "titulo": "Conclusión",
+   "ayuda": "Tu juicio de catador (BLIC del WSET)",
+   "descriptores": [
+    {
+     "id": "equilibrado",
+     "etiqueta": "Equilibrado",
+     "ayuda": "Acidez, tanino, alcohol y fruta en armonía",
+     "peso": 0.8851,
+     "puntos": 0.903,
+     "frecuencia_ar": 0.084
+    },
+    {
+     "id": "complejo",
+     "etiqueta": "Complejo",
+     "ayuda": "Muchas capas que cambian en la copa",
+     "peso": 1.1426,
+     "puntos": 1.294,
+     "frecuencia_ar": 0.075
+    },
+    {
+     "id": "elegante",
+     "etiqueta": "Elegante",
+     "ayuda": "Fino, preciso, con gracia",
+     "peso": 0.6878,
+     "puntos": 0.955,
+     "frecuencia_ar": 0.038
+    },
+    {
+     "id": "guarda",
+     "etiqueta": "Potencial de guarda",
+     "ayuda": "Mejorará con años en botella",
+     "peso": 2.6003,
+     "puntos": 2.091,
+     "frecuencia_ar": 0.152
+    },
+    {
+     "id": "simple",
+     "etiqueta": "Simple / plano",
+     "ayuda": "Una sola nota, sin interés",
+     "peso": -1.6446,
+     "puntos": -1.693,
+     "frecuencia_ar": 0.159
+    }
+   ]
+  }
+ ]
+}

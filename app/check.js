@@ -74,6 +74,21 @@ assert.deepStrictEqual(sortWines(ws, 'quality').map(w => w.id), ['b', 'c', 'a'],
 assert.deepStrictEqual(ws.map(w => w.id), ['a', 'b', 'c'], 'sortWines no cambia la lista original');
 assert.deepStrictEqual(sortWines([], 'quality'), []);
 
+// Vinos "Sin laboratorio" (sólo ficha de cata, quality null): al final por calificación, en su lugar por fecha,
+// y nunca son "tu mejor calificación"
+const { bestWine } = require('./src/mobile-logic.js');
+const conCata = [...ws,
+  { id: 'd', quality: null, date: '2026-01-04T10:00:00.000Z', cata: { prob: 0.9 } },
+  { id: 'e', quality: null, date: '2026-01-05T10:00:00.000Z', cata: { prob: 0.2 } },
+];
+assert.deepStrictEqual(sortWines(conCata, 'quality').map(w => w.id), ['b', 'c', 'a', 'e', 'd'], 'sin laboratorio al final, del más reciente al más antiguo');
+assert.deepStrictEqual(sortWines(conCata, 'date').map(w => w.id), ['e', 'd', 'c', 'a', 'b']);
+assert.strictEqual(bestWine(conCata).id, 'b', 'un vino sin calidad no es el mejor aunque su cata sea alta');
+assert.strictEqual(bestWine(ws).id, 'b');
+assert.strictEqual(bestWine([ws[0], ws[2]]).id, 'a', 'empate: el primero de la lista');
+assert.strictEqual(bestWine(conCata.slice(3)), null, 'sólo vinos sin laboratorio: no hay mejor calificación');
+assert.strictEqual(bestWine([]), null);
+
 // Nombre del PDF al compartir: sin caracteres prohibidos, con acentos, y la fecha sólo si se pide
 const { pdfFileName } = require('./src/mobile-logic.js');
 assert.strictEqual(pdfFileName('Guía: cómo mejorar tu vino'), 'Guía cómo mejorar tu vino.pdf');

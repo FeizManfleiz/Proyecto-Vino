@@ -6,7 +6,8 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { Easing, Extrapolation, FadeOut, interpolate, LinearTransition, ReduceMotion, useAnimatedStyle } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Card, Icon, Kicker, P, RIPPLE, RIPPLE_ROUND, Segmented, TIER_STYLE } from './components';
+import { wineView } from './cata-ui';
+import { Card, Icon, Kicker, P, RIPPLE, RIPPLE_ROUND, Segmented } from './components';
 import { loadSort, saveSort } from './history';
 import { sortWines } from './mobile-logic';
 import { C, F, R } from './theme';
@@ -44,9 +45,9 @@ function DeleteAction({ progress }) {
 // `onDelete` resuelve true si se borró; si se cancela, la fila regresa sola.
 function WineRow({ w, first, onOpen, onDelete }) {
   const swipe = useRef(null);
-  const [tierBg, tierFg] = TIER_STYLE[w.tier] ?? [C.cream, C.ink];
+  const v = wineView(w); // "Sin laboratorio": su probabilidad de premium en lugar de la calificación
   const label = wineLabel(w);
-  const meta = `${w.isRed ? 'Tinto' : 'Blanco'}${w.vintage ? ` · Cosecha ${w.vintage}` : ''} · ${saved(w)}`;
+  const meta = [...v.meta, w.vintage && `Cosecha ${w.vintage}`, saved(w)].filter(Boolean).join(' · ');
 
   // Al soltar pasado el umbral: una vibración y el diálogo, en el mismo momento en que el panel queda abierto
   const onSwiped = async () => {
@@ -61,7 +62,7 @@ function WineRow({ w, first, onOpen, onDelete }) {
         childrenContainerStyle={{ backgroundColor: C.white }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Pressable onPress={() => onOpen(w)} android_ripple={RIPPLE}
-            accessibilityRole="button" accessibilityLabel={`${label}, calidad ${w.quality.toFixed(1)}, ${meta}`}
+            accessibilityRole="button" accessibilityLabel={`${label}, ${v.a11y}, ${meta}`}
             accessibilityHint="Abre el vino en Analizar"
             accessibilityActions={[{ name: 'delete', label: 'Borrar' }]}
             onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'delete') onDelete(w); }}
@@ -71,14 +72,14 @@ function WineRow({ w, first, onOpen, onDelete }) {
             })}>
             <View style={{
               width: 56, height: 48, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: tierBg, borderWidth: 1, borderColor: C.line,
+              backgroundColor: v.bg, borderWidth: 1, borderColor: C.line,
             }}>
-              <Text style={{ fontFamily: F.display, fontSize: 20, color: tierFg, fontVariant: ['tabular-nums'] }}>{w.quality.toFixed(1)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 20, color: v.fg, fontVariant: ['tabular-nums'] }}>{v.badge}</Text>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               {/* El año ya va en la línea de abajo ("Cosecha 2021") */}
               <Text numberOfLines={1} style={{ fontFamily: F.bodySb, fontSize: 16, color: C.ink }}>{w.name}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: F.body, fontSize: 13, color: C.muted }}>{meta}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted }}>{meta}</Text>
             </View>
           </Pressable>
           <Pressable onPress={() => onDelete(w)} android_ripple={RIPPLE_ROUND} accessibilityRole="button" accessibilityLabel={`Borrar ${label}`}

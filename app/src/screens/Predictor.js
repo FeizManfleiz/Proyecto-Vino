@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useAnalysis, useSaveWine } from '../analysis';
-import { AnalysisForm, GuidesCard, HistoryCard, ModelNote, RecsCard, ResultCard, StatChips, Tip } from '../analysis-ui';
-import { Button, Container, Faded, H, Icon, IMG, Logo, NavBar, P } from '../components';
+import { AnalysisForm, GuidesCard, HistoryCard, ModelNote, RecsCard, ResultCard, SaveWineSection, StatChips, Tip } from '../analysis-ui';
+import { CataCard, CataResultPanel } from '../cata-ui';
+import { Button, Card, Container, Faded, H, Icon, IMG, Logo, NavBar, P } from '../components';
 import { markTipSeen, tipSeen } from '../history';
 import { usePdf } from '../pdf';
 import { C, F } from '../theme';
@@ -13,7 +14,7 @@ import { useWineHistory } from '../wines';
 export default function Predictor({ user, onSignOut }) {
   const a = useAnalysis();
   const { history, save, remove, best } = useWineHistory(user.email);
-  const s = useSaveWine({ live: a.live, history, save });
+  const s = useSaveWine({ a, history, save });
   const [pdfBusy, pdf] = usePdf();
   const [showTip, setShowTip] = useState(false);
   const { width } = useWindowDimensions();
@@ -28,7 +29,7 @@ export default function Predictor({ user, onSignOut }) {
   // ---------- Tarjetas ----------
   const resultCard = <ResultCard a={a} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />;
   const recsCard = <RecsCard a={a} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />;
-  const historyCard = <HistoryCard history={history} best={best} wide={wide} onOpen={w => a.loadValues(w.values, null)} onDelete={w => remove(w.id)} />;
+  const historyCard = <HistoryCard history={history} best={best} wide={wide} onOpen={a.openWine} onDelete={w => remove(w.id)} />;
   const guidesCard = <GuidesCard wide={wide} pdfBusy={pdfBusy} onPdf={pdf} />;
 
   // ---------- Pantalla ----------
@@ -50,7 +51,7 @@ export default function Predictor({ user, onSignOut }) {
             <Text style={{ fontFamily: F.bodyMd, color: C.sand, fontSize: 15 }}>Hola, {user.name.split(' ')[0]}.</Text>
             <H size={wide ? 56 : 38} color={C.white} style={{ marginTop: 4 }}>Predicción.</H>
             <P size={wide ? 19 : 16} color={C.sage} style={{ marginTop: 8, maxWidth: 620 }}>
-              Ajusta el análisis de laboratorio y mira la calidad cambiar en tiempo real.
+              Ajusta el laboratorio o marca la cata y mira el resultado en tiempo real.
             </P>
             <StatChips history={history} best={best} />
           </View>
@@ -61,20 +62,24 @@ export default function Predictor({ user, onSignOut }) {
       <Container style={{ marginTop: wide ? -32 : -20, paddingBottom: 48, gap: 24 }}>
         {showTip && <Tip onClose={closeTip} />}
 
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: 'flex-start' }}>
-          {/* Columna izquierda: formulario (+ recomendaciones en laptop) */}
+        {/* En laptop las dos columnas llegan hasta abajo: así el resultado de la cata puede quedarse fijo arriba */}
+        <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: wide ? 'stretch' : 'flex-start' }}>
+          {/* Columna izquierda: laboratorio, ficha de cata, guardar los dos (+ recomendaciones en laptop) */}
           <View style={{ flex: wide ? 7 : undefined, width: wide ? undefined : '100%', gap: 24 }}>
-            <AnalysisForm a={a} s={s} wide={wide} pad={pad} />
+            <AnalysisForm a={a} s={s} wide={wide} pad={pad} save={false} />
+            <CataCard a={a} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} inlineResult={!wide} />
+            <Card style={{ padding: pad }}><SaveWineSection s={s} wide={wide} divider={false} /></Card>
             {wide && recsCard}
           </View>
 
-          {/* Columna derecha: resultado, historial y guías */}
+          {/* Columna derecha: resultado, historial, guías y, en laptop, el resultado de la cata */}
           <View style={{ flex: wide ? 5 : undefined, width: wide ? undefined : '100%', gap: 24 }}>
             {resultCard}
             {!wide && recsCard}
             {historyCard}
             {guidesCard}
             <ModelNote />
+            {wide && <CataResultPanel a={a} pdfBusy={pdfBusy} onPdf={pdf} />}
           </View>
         </View>
       </Container>
