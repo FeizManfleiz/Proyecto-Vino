@@ -88,6 +88,15 @@ assert.strictEqual(bestWine(ws).id, 'b');
 assert.strictEqual(bestWine([ws[0], ws[2]]).id, 'a', 'empate: el primero de la lista');
 assert.strictEqual(bestWine(conCata.slice(3)), null, 'sólo vinos sin laboratorio: no hay mejor calificación');
 assert.strictEqual(bestWine([]), null);
+assert.strictEqual(bestWine([{ id: 'ej', quality: 9, ejemplo: true }, ...ws]).id, 'b', 'un vino de ejemplo no es tu mejor calificación');
+
+// Mis vinos guarda los 50 vinos sueltos más recientes; los de un lote y los de ejemplo ni se quitan ni desplazan
+const { limitWines } = require('./src/mobile-logic.js');
+const sueltos = Array.from({ length: 60 }, (_, i) => ({ id: `s${i}` }));
+const deLote = Array.from({ length: 60 }, (_, i) => ({ id: `l${i}`, lote_id: 'x' }));
+assert.deepStrictEqual(limitWines(sueltos, 50).map(w => w.id), sueltos.slice(0, 50).map(w => w.id), 'sin lotes, igual que antes');
+assert.strictEqual(limitWines([...deLote, ...sueltos], 50).length, 110);
+assert.strictEqual(limitWines([...sueltos.slice(0, 50), { id: 'e', ejemplo: true }, ...deLote], 50).length, 111);
 
 // Nombre del PDF al compartir: sin caracteres prohibidos, con acentos, y la fecha sólo si se pide
 const { pdfFileName } = require('./src/mobile-logic.js');

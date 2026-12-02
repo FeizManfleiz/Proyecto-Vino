@@ -1,32 +1,29 @@
 // "Mis vinos": predicciones guardadas por usuario en el dispositivo.
 // shortcut: AsyncStorage local igual que auth.js; mover al backend junto con las cuentas.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { limitWines } from './mobile-logic';
 
 const key = email => `vino.history.${email}`;
-const MAX = 50;
+const MAX = 50; // vinos sueltos; los que pertenecen a un lote no tienen límite
 
 export async function loadHistory(email) {
   try { return JSON.parse((await AsyncStorage.getItem(key(email))) || '[]'); } catch { return []; }
 }
 
-export async function saveWine(email, item) {
-  const list = [{ ...item, id: Date.now().toString(36), date: new Date().toISOString() }, ...(await loadHistory(email))].slice(0, MAX);
+// Cambia la lista con `fn(lista) → lista nueva` y la guarda
+export async function changeWines(email, fn) {
+  const list = fn(await loadHistory(email));
   await AsyncStorage.setItem(key(email), JSON.stringify(list));
   return list;
 }
+
+export const saveWine = (email, item) => changeWines(email, list => limitWines(
+  [{ ...item, id: Date.now().toString(36), date: new Date().toISOString() }, ...list], MAX));
 
 // Cambia campos de un vino guardado sin tocar el resto (p. ej. `decision`, la decisión de Sergio en la tarjeta)
-export async function updateWine(email, id, patch) {
-  const list = (await loadHistory(email)).map(w => (w.id === id ? { ...w, ...patch } : w));
-  await AsyncStorage.setItem(key(email), JSON.stringify(list));
-  return list;
-}
+export const updateWine = (email, id, patch) => changeWines(email, list => list.map(w => (w.id === id ? { ...w, ...patch } : w)));
 
-export async function removeWine(email, id) {
-  const list = (await loadHistory(email)).filter(w => w.id !== id);
-  await AsyncStorage.setItem(key(email), JSON.stringify(list));
-  return list;
-}
+export const removeWine = (email, id) => changeWines(email, list => list.filter(w => w.id !== id));
 
 // Orden de Mis vinos en el celular ('date' o 'quality'); se recuerda en el dispositivo
 const SORT = 'vino.misVinosOrden';

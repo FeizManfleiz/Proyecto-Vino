@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { loadHistory, removeWine, saveWine, updateWine } from './history';
+import { changeWines, loadHistory, removeWine, saveWine, updateWine } from './history';
 import { bestWine } from './mobile-logic';
 
 export const wineLabel = w => `${w.name}${w.vintage ? ` · ${w.vintage}` : ''}`;
@@ -23,9 +23,10 @@ export function useWineHistory(email) {
   }, [email]);
   const update = useCallback(async (id, patch) => setHistory(await updateWine(email, id, patch)), [email]);
   const remove = useCallback(async id => setHistory(await removeWine(email, id)), [email]);
-  const best = useMemo(() => bestWine(history), [history]); // los vinos sin laboratorio no cuentan
+  const change = useCallback(async fn => setHistory(await changeWines(email, fn)), [email]); // varios a la vez (lotes.js)
+  const best = useMemo(() => bestWine(history), [history]); // los vinos sin laboratorio y los de ejemplo no cuentan
 
-  return useMemo(() => ({ history, save, update, remove, best }), [history, save, update, remove, best]);
+  return useMemo(() => ({ history, save, update, remove, change, best }), [history, save, update, remove, change, best]);
 }
 
 // En el celular las pestañas comparten la misma lista: guardar en Analizar aparece en Mis vinos
