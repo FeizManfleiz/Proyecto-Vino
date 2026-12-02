@@ -24,7 +24,7 @@ export function useParcelas(bodega) {
 }
 
 // { reserva: 2, joven: 1 } → "2 Reserva y 1 Línea joven"; con uno solo, "Reserva"
-function destinosTexto(conteo) {
+export function destinosTexto(conteo) {
   const xs = ORDEN_DESTINOS.filter(id => conteo[id]).map(id => [conteo[id], DESTINOS[id].nombre]);
   if (!xs.length) return null;
   if (xs.length === 1 && xs[0][0] === 1) return xs[0][1];

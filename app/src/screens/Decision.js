@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { decisionActual, decisionDeVino, labExample, useSharedAnalysis } from '../analysis';
 import { Button, Card, Container, KeyboardAvoid, P } from '../components';
-import { DecisionDetail, DecisionHero, DecisionOrigin, DecisionPdfButton, RegistrarDecision } from '../decision-ui';
+import { DecisionDetail, DecisionHero, DecisionOrigin, DecisionPdfButton, loteDeTarjeta, RegistrarDecision } from '../decision-ui';
 import { useSharedBodega } from '../lotes';
 import { useReducedMotion } from '../motion';
 import { usePdf } from '../pdf';
@@ -32,8 +32,7 @@ export default function Decision({ wineId }) {
   const wine = (id && history.find(w => w.id === id)) || null;
   const d = wineId ? (wine ? decisionDeVino(wine) : null) : decisionActual(a);
   const vino = wine ? wineLabel(wine) : 'Análisis sin guardar';
-  const { lotes, loteDe } = useSharedBodega();
-  const lote = wine ? loteDe(wine) : lotes.find(l => l.id === a.loteId);
+  const lote = loteDeTarjeta(useSharedBodega(), a, wine);
   const labEjemplo = !wineId && d?.fuentes.lab && labExample(a) ? a.base.name : null;
 
   const body = wineId && !wine ? (

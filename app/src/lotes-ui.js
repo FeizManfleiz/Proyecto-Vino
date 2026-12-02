@@ -307,8 +307,8 @@ export function LoteActivo({ s }) {
 export function EjemplosAviso({ bodega }) {
   const [st, guardar] = useGuardar();
   return (
-    <View style={{ borderWidth: 1.5, borderColor: C.mauve, borderRadius: R.md, backgroundColor: C.white, padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+    <View style={{ borderWidth: 1.5, borderColor: C.mauve, borderRadius: R.md, backgroundColor: C.white, padding: 16, gap: 12, ...(web && { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }) }}>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', ...(web && { flexGrow: 1, flexShrink: 1, flexBasis: 300 }) }}>
         <Icon name="info" color={C.mauve} />
         <Text style={{ flex: 1, fontFamily: F.bodyMd, fontSize: 14, lineHeight: 20, color: C.ink }}>
           Hay lotes de ejemplo: sus curvas, análisis y catas son simulados, no son de la bodega.

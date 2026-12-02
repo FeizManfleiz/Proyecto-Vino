@@ -68,6 +68,8 @@ export function Notice({ ok, text }) {
 
 // El lote del vino en la tarjeta y en su PDF: "Lote CS-26-P01-TK03-PROV · Parcela P1", o null si no tiene
 export const loteLinea = lote => (lote ? `Lote ${generarCodigo(lote)} · Parcela ${lote.parcela_id}` : null);
+// El lote de la tarjeta: el del vino guardado o, sin guardar, el elegido para guardarlo
+export const loteDeTarjeta = (bodega, a, wine) => (wine ? bodega.loteDe(wine) : bodega.lotes.find(l => l.id === a.loteId)) ?? null;
 export const EJEMPLO_NOTA = 'Datos de ejemplo: no son de la bodega.';
 
 // ---------- Lo primero que se lee: el destino y qué tan seguro es ----------
@@ -327,11 +329,12 @@ const abierto = (a, history) => (a.openedId && history.find(w => w.id === a.open
 
 // Registra en el vino guardado si el análisis es uno que se cargó de Mis vinos (o se acaba de guardar) y no cambió.
 // El detalle va en dos columnas sólo si cabe (≥ 680 px por dentro); en la columna de laptop va en una.
-export function DecisionCard({ a, history, update, wide, pad, pdfBusy, onPdf }) {
+export function DecisionCard({ a, history, bodega, update, wide, pad, pdfBusy, onPdf }) {
   const [inner, setInner] = useState(0);
   const d = decisionActual(a);
   const wine = abierto(a, history);
   const vino = wine ? wineLabel(wine) : 'Análisis sin guardar';
+  const deVino = { vino, lote: loteDeTarjeta(bodega, a, wine), ejemplo: wine?.ejemplo };
   const labEjemplo = d?.fuentes.lab && labExample(a) ? a.base.name : null;
   return (
     <Card style={{ padding: pad, gap: 24 }}>
@@ -343,14 +346,14 @@ export function DecisionCard({ a, history, update, wide, pad, pdfBusy, onPdf }) 
       </View>
       {d ? (
         <>
-          <DecisionHero d={d} vino={vino} />
+          <DecisionHero d={d} {...deVino} />
           <View onLayout={e => setInner(e.nativeEvent.layout.width)}>
             <DecisionDetail d={d} labEjemplo={labEjemplo} wide={inner >= 680} />
           </View>
           <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 20, gap: 20 }}>
             <RegistrarDecision key={`${wine?.id}-${d.destino.id}`} d={d} wine={wine} update={update}
               hint="Guarda el vino arriba, en «Guardar en Mis vinos», para registrar tu decisión: así queda junto a su análisis y su cata." />
-            <DecisionPdfButton d={d} vino={vino} labEjemplo={labEjemplo} decision={wine?.decision} pdfBusy={pdfBusy} onPdf={onPdf} />
+            <DecisionPdfButton d={d} {...deVino} labEjemplo={labEjemplo} decision={wine?.decision} pdfBusy={pdfBusy} onPdf={onPdf} />
             <DecisionOrigin />
           </View>
         </>

@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useAnalysis, useSaveWine } from '../analysis';
 import { AnalysisForm, GuidesCard, HistoryCard, ModelNote, RecsCard, ResultCard, SaveWineSection, StatChips, Tip } from '../analysis-ui';
+import { BodegaSection } from '../bodega-web';
 import { CataCard, CataResultPanel } from '../cata-ui';
 import { DecisionCard, DecisionSummary } from '../decision-ui';
 import { Button, Card, Container, Faded, H, Icon, IMG, Logo, NavBar, P } from '../components';
 import { markTipSeen, tipSeen } from '../history';
+import { useBodega } from '../lotes';
+import { LoteActivo } from '../lotes-ui';
 import { useReducedMotion } from '../motion';
 import { usePdf } from '../pdf';
 import { C, F } from '../theme';
@@ -15,11 +18,15 @@ import { useWineHistory } from '../wines';
 // La lógica vive en src/analysis.js y las tarjetas en src/analysis-ui.js, compartidas con las pestañas.
 export default function Predictor({ user, onSignOut }) {
   const a = useAnalysis();
-  const { history, save, update, remove, best } = useWineHistory(user.email);
-  const s = useSaveWine({ a, history, save });
+  const wines = useWineHistory(user.email);
+  const { history, save, update, remove, best } = wines;
+  const bodega = useBodega(user.email, wines);
+  const s = useSaveWine({ a, history, save, bodega });
   const [pdfBusy, pdf] = usePdf();
   const [showTip, setShowTip] = useState(false);
   const decisionRef = useRef(null);
+  const analisisRef = useRef(null);
+  const bodegaRef = useRef(null);
   const reduced = useReducedMotion();
   const { width } = useWindowDimensions();
   const wide = width >= 900; // laptop: formulario y resultado lado a lado
@@ -33,15 +40,16 @@ export default function Predictor({ user, onSignOut }) {
   // ---------- Tarjetas ----------
   const resultCard = <ResultCard a={a} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />;
   const recsCard = <RecsCard a={a} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />;
-  const historyCard = <HistoryCard history={history} best={best} wide={wide} onOpen={a.openWine} onDelete={w => remove(w.id)} />;
+  const historyCard = <HistoryCard history={history} loteDe={bodega.loteDe} best={best} wide={wide} onOpen={a.openWine} onDelete={w => remove(w.id)} />;
   const decisionCard = (
     <View ref={decisionRef} style={{ width: '100%' }}>
-      <DecisionCard a={a} history={history} update={update} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />
+      <DecisionCard a={a} history={history} bodega={bodega} update={update} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} />
     </View>
   );
-  // Del resumen a la tarjeta completa: baja hasta ella (bajo la barra fija) y le pasa el foco para teclado y lector
-  const verTarjeta = () => {
-    const el = decisionRef.current;
+  // Va a una parte del dashboard (bajo la barra fija) y le pasa el foco para teclado y lector: la tarjeta completa, la
+  // bodega o, desde un lote, el análisis
+  const irA = ref => {
+    const el = ref.current;
     if (!el?.scrollIntoView) return;
     el.style.scrollMarginTop = '88px';
     el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
@@ -49,6 +57,8 @@ export default function Predictor({ user, onSignOut }) {
     el.style.outline = 'none';
     el.focus({ preventScroll: true });
   };
+  const verTarjeta = () => irA(decisionRef);
+  const verBodega = () => irA(bodegaRef);
   const guidesCard = <GuidesCard wide={wide} pdfBusy={pdfBusy} onPdf={pdf} />;
 
   // ---------- Pantalla ----------
@@ -73,6 +83,7 @@ export default function Predictor({ user, onSignOut }) {
               Ajusta el laboratorio o marca la cata y mira el resultado en tiempo real.
             </P>
             <StatChips history={history} best={best} />
+            <Button small kind="outline" tone="sand" icon="down" label="Ver bodega" onPress={verBodega} style={{ alignSelf: 'flex-start', marginTop: 16, minHeight: 44 }} />
           </View>
           {wide && <Logo width={240} />}
         </Container>
@@ -82,9 +93,10 @@ export default function Predictor({ user, onSignOut }) {
         {showTip && <Tip onClose={closeTip} />}
 
         {/* En laptop las dos columnas llegan hasta abajo: así el resultado de la cata puede quedarse fijo arriba */}
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: wide ? 'stretch' : 'flex-start' }}>
+        <View ref={analisisRef} style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: wide ? 'stretch' : 'flex-start' }}>
           {/* Columna izquierda: laboratorio, ficha de cata, guardar los dos (+ tarjeta de decisión y recomendaciones en laptop) */}
           <View style={{ flex: wide ? 7 : undefined, width: wide ? undefined : '100%', gap: 24 }}>
+            <LoteActivo s={s} />
             <AnalysisForm a={a} s={s} wide={wide} pad={pad} save={false} />
             <CataCard a={a} wide={wide} pad={pad} pdfBusy={pdfBusy} onPdf={pdf} inlineResult={!wide} />
             <Card style={{ padding: pad }}><SaveWineSection s={s} wide={wide} divider={false} /></Card>
@@ -104,6 +116,13 @@ export default function Predictor({ user, onSignOut }) {
           </View>
         </View>
       </Container>
+
+      <View ref={bodegaRef}>
+        <BodegaSection bodega={bodega} wide={wide} irA={irA} subir={verBodega}
+          onOpenWine={w => { a.openWine(w); irA(analisisRef); }}
+          onDecision={w => { a.openWine(w); verTarjeta(); }}
+          onAnalizar={l => { a.setLoteId(l.id); irA(analisisRef); }} />
+      </View>
     </ScrollView>
   );
 }
