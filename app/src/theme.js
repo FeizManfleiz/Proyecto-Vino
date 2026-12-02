@@ -34,8 +34,8 @@ export function injectWebCss() {
   el.id = 'ltg-css';
   el.textContent = `
     html,body{background:${C.ink};-webkit-font-smoothing:antialiased}
-    [role=button],[role=link],input{outline:none}
-    [role=button]:focus-visible,[role=link]:focus-visible,input:focus-visible{outline:3px solid ${C.sand};outline-offset:3px}
+    [role=button],[role=link],[role=radio],input,textarea{outline:none}
+    [role=button]:focus-visible,[role=link]:focus-visible,[role=radio]:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid ${C.sand};outline-offset:3px}
     @media (prefers-reduced-motion:no-preference){
       [role=button],[role=link],input{transition:background-color .2s ease,color .2s ease,border-color .2s ease,opacity .2s ease}
     }`;
