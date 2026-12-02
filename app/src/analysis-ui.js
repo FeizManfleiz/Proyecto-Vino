@@ -1,6 +1,7 @@
 // Tarjetas del análisis, compartidas por el dashboard web (Predictor.js) y las pestañas del celular.
 // Su diseño es el del dashboard original; reciben `wide`/`pad` para adaptarse igual que antes.
 import { Pressable, Text, View } from 'react-native';
+import { wineView } from './cata-ui';
 import { Button, Card, Faded, Field, H, Icon, IMG, Kicker, Logo, P, RIPPLE, RIPPLE_ROUND, ScoreBar, Segmented, TIER_STYLE } from './components';
 import model from './model.json';
 import { percentile } from './model-core';
@@ -77,7 +78,8 @@ export function Tip({ onClose }) {
 }
 
 // Formulario: ejemplos, tipo, las 11 mediciones y "Guardar en Mis vinos". `a` = useAnalysis(), `s` = useSaveWine().
-export function AnalysisForm({ a, s, wide, pad }) {
+// `save={false}`: sin la sección de guardar (la web la pone después de la ficha de cata, que también se guarda).
+export function AnalysisForm({ a, s, wide, pad, save = true }) {
   return (
     <Card style={{ padding: pad }}>
       <Kicker>EJEMPLOS</Kicker>
@@ -99,26 +101,30 @@ export function AnalysisForm({ a, s, wide, pad }) {
         </Text>
       )}
 
-      <SaveWineSection s={s} wide={wide} />
+      {save ? <SaveWineSection s={s} wide={wide} /> : null}
     </Card>
   );
 }
 
-// "Guardar en Mis vinos": nombre, año de cosecha y botón. Lo usan el formulario web y el del celular;
+// "Guardar en Mis vinos": nombre, año de cosecha y botón. Lo usan el formulario web, el del celular y la ficha de cata;
 // `nameProps`/`yearProps` dejan al celular encadenar el teclado (la web no los pasa y queda igual).
-export function SaveWineSection({ s, wide, nameProps, yearProps }) {
+// `note`: qué se va a guardar (por omisión la de useSaveWine: laboratorio y cata, o sólo la cata). `onSave`: la ficha
+// de cata pide al menos un descriptor. `divider={false}`: sin la línea de arriba, cuando va en su propia tarjeta.
+export function SaveWineSection({ s, wide, nameProps, yearProps, note = s.note, onSave = s.onSave, divider = true }) {
+  const save = () => onSave(); // sin el evento del botón o del teclado
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: C.line, marginTop: 8, paddingTop: 20 }}>
+    <View style={divider ? { borderTopWidth: 1, borderTopColor: C.line, marginTop: 8, paddingTop: 20 } : null}>
       <Kicker>GUARDAR EN MIS VINOS</Kicker>
+      {note ? <P size={14} color={C.muted} style={{ marginTop: -4, marginBottom: 12, maxWidth: 640 }}>{note}</P> : null}
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 12 : 0, alignItems: wide ? 'flex-end' : 'stretch' }}>
         <Field label="Nombre del vino" value={s.wineName} onChangeText={s.onNameChange}
-          placeholder="Ej. Malbec Reserva" maxLength={60} onSubmitEditing={s.onSave}
+          placeholder="Ej. Malbec Reserva" maxLength={60} onSubmitEditing={save}
           style={{ flex: wide ? 1 : undefined, marginBottom: wide ? 0 : 12 }} {...nameProps} />
         <Field label="Año de cosecha" value={s.vintage} onChangeText={s.onVintageChange}
-          placeholder={String(new Date().getFullYear() - 1)} keyboardType="number-pad" maxLength={4} onSubmitEditing={s.onSave}
+          placeholder={String(new Date().getFullYear() - 1)} keyboardType="number-pad" maxLength={4} onSubmitEditing={save}
           error={s.saveMsg && !s.saveMsg.ok && s.saveMsg.text.startsWith('El año')}
           style={{ width: wide ? 150 : undefined, marginBottom: wide ? 0 : 12 }} {...yearProps} />
-        <Button label="Guardar" icon="bookmark" onPress={s.onSave} />
+        <Button label="Guardar" icon="bookmark" onPress={save} />
       </View>
       {s.saveMsg && (
         <View accessibilityRole="alert" accessibilityLiveRegion="polite"
@@ -276,19 +282,21 @@ export function RecsCard({ a, wide, pad, pdfBusy, onPdf }) {
   );
 }
 
-// Una fila de "Mis vinos": tocarla abre el vino (`verb` describe la acción para lectores de pantalla)
+// Una fila de "Mis vinos": tocarla abre el vino (`verb` describe la acción para lectores de pantalla).
+// Un vino "Sin laboratorio" muestra su probabilidad de premium donde los demás muestran la calificación.
 function WineRow({ w, first, verb, onOpen, onDelete }) {
+  const v = wineView(w);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
-      <Pressable onPress={() => onOpen(w)} android_ripple={RIPPLE} accessibilityRole="button" accessibilityLabel={`${verb} ${wineLabel(w)}, calidad ${w.quality.toFixed(1)}`}
+      <Pressable onPress={() => onOpen(w)} android_ripple={RIPPLE} accessibilityRole="button" accessibilityLabel={`${verb} ${wineLabel(w)}, ${v.a11y}${w.cata ? `, ${v.meta.filter(Boolean).join(', ')}` : ''}`}
         style={({ hovered }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 6, borderRadius: R.sm, backgroundColor: hovered ? C.cream : 'transparent', cursor: web ? 'pointer' : undefined })}>
-        <View style={{ width: 52, height: 40, borderRadius: R.sm, backgroundColor: TIER_STYLE[w.tier]?.[0] ?? C.cream, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: F.display, fontSize: 18, color: TIER_STYLE[w.tier]?.[1] ?? C.ink }}>{w.quality.toFixed(1)}</Text>
+        <View style={{ width: 52, height: 40, borderRadius: R.sm, backgroundColor: v.bg, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.display, fontSize: 18, color: v.fg }}>{v.badge}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ fontFamily: F.bodySb, fontSize: 15, color: C.ink }}>{w.name}</Text>
           <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>
-            {w.isRed ? 'Tinto' : 'Blanco'}{w.vintage ? ` · Cosecha ${w.vintage}` : ''} · guardado {new Date(w.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}
+            {[...v.meta, w.vintage && `Cosecha ${w.vintage}`].filter(Boolean).join(' · ')} · guardado {new Date(w.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}
           </Text>
         </View>
       </Pressable>
