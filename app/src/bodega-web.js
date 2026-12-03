@@ -115,7 +115,7 @@ function Parcelas({ bodega, wide, irA, onLote }) {
   );
 }
 
-const COLS = [['Parcela', 1], ['Lotes', 1], ['% premium promedio', 1.6], ['Destino recomendado', 2], ['Decisiones', 1.4], ['Clase de suelo', 1.6]];
+const COLS = [['Parcela', 1], ['Lotes', 1.3], ['% premium promedio', 1.6], ['Destino recomendado', 2], ['Decisiones', 1.4], ['Clase de suelo', 1.6]];
 function Comparar({ resumenes, sel, onSelect, wide }) {
   const celda = (i, texto, fuerte) => (
     <Text key={i} style={{ flex: COLS[i][1], fontFamily: fuerte ? F.bodySb : F.body, fontSize: 15, lineHeight: 21, color: texto === '—' ? C.muted : C.ink, fontVariant: ['tabular-nums'] }}>{texto}</Text>
@@ -143,7 +143,7 @@ function Comparar({ resumenes, sel, onSelect, wide }) {
               backgroundColor: on || hovered ? C.cream : 'transparent',
             })}>
             <Text style={{ flex: wide ? COLS[0][1] : undefined, width: wide ? undefined : 40, fontFamily: F.display, fontSize: 20, lineHeight: 26, color: C.wine }}>{id}</Text>
-            {wide ? [celda(1, r.n ? String(r.n) : '—'), celda(2, premium, true), celda(3, destino), celda(4, decididos), celda(5, suelo ?? 'Pendiente')] : (
+            {wide ? [celda(1, r.n ? `${r.n}${ej}` : '—'), celda(2, premium, true), celda(3, destino), celda(4, decididos), celda(5, suelo ?? 'Pendiente')] : (
               <Text style={{ flex: 1, fontFamily: F.body, fontSize: 14, lineHeight: 20, color: r.n ? C.ink : C.muted }}>
                 {r.n ? `${cuenta(r.n, 'lote', 'lotes')}${r.premium != null ? `, ${premium} premium` : ej}${destino !== '—' ? `, ${destino}` : ''}` : 'Sin lotes'}
               </Text>
