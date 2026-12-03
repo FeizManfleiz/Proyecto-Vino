@@ -142,7 +142,7 @@ Es una estimación: la decisión final es de la enóloga y de la cata.</small></
 // Tarjeta de decisión en PDF, de una página, para compartir con Sergio: lo mismo que la tarjeta en pantalla, con el
 // origen de cada dato y, si ya decidió, su decisión. `acciones` ya vienen con texto ({ titulo, detalle, paso }) y
 // `origen` trae las notas de origen de la tarjeta ({ lab, cata, reglas }), para que el PDF y la pantalla digan lo mismo.
-export function decisionReportBody(d, { vino, labEjemplo, decision, acciones, origen }) {
+export function decisionReportBody(d, { vino, lote, ejemplo, labEjemplo, decision, acciones, origen }) {
   const fila = (nombre, f, falta, nota) => `<tr><th>${nombre}</th><td>${f ? esc(f.texto) : `<small>${falta}</small>`}</td>
 <td>${f ? esc(f.luz) : 'Falta'}</td><td><small>${esc(nota)}</small></td></tr>`;
   const ul = xs => `<ul>${xs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
@@ -152,7 +152,7 @@ export function decisionReportBody(d, { vino, labEjemplo, decision, acciones, or
 .dec h2{font-size:15px;margin:14px 0 4px}.dec p{margin:4px 0}.dec ul{margin:2px 0;padding-left:20px}
 .dec .big{font-size:38px;line-height:1.1}.dec table.t td,.dec table.t th{padding:4px 6px;font-size:12px}
 .dec .rec{padding:6px 10px;margin:6px 0}</style><div class="dec">
-<h1>Tarjeta de decisión</h1><small>${esc(vino)} · ${new Date().toLocaleString()}</small>
+<h1>Tarjeta de decisión</h1><small>${esc(vino)} · ${new Date().toLocaleString()}</small>${lote ? `<p><b>${esc(lote)}</b></p>` : ''}${ejemplo ? `<p><b>${esc(ejemplo)}</b></p>` : ''}
 <h2>Destino recomendado</h2><p class="big">${esc(d.destino.nombre)}</p>
 <p>${esc(d.destino.que)} <b>Confianza ${d.confianza}.</b> ${esc(d.acuerdoTexto)}</p>
 <h2>Fuentes</h2><table class="t"><tr><th>Fuente</th><th>Resultado</th><th>Señal</th><th>Origen</th></tr>

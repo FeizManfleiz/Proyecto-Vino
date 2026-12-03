@@ -40,6 +40,11 @@ const ICONS = {
   share: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13',
   trend: 'M22 7l-8.5 8.5-5-5L2 17M16 7h6v6', // pestaña Mejorar: subir la calificación
   sliders: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4', // simulador de ajustes
+  arrowUp: 'M12 19V5M5 12l7-7 7 7',
+  arrowDown: 'M12 5v14M19 12l-7 7-7-7',
+  flat: 'M5 12h14',
+  alert: 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   decision: 'M9 4H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM9 14l2 2 4-4', // tarjeta de decisión
 };
 
@@ -255,7 +260,7 @@ export function Veil({ layers, color, width, height }) {
 // Barra de navegación fija (estilo apple.com) con el logo de la marca
 export function NavBar({ children, onLogo }) {
   return (
-    <View style={{ backgroundColor: 'rgba(32,21,29,0.96)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
+    <View style={{ backgroundColor: C.ink, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
       <View style={{ maxWidth: MAXW, width: '100%', alignSelf: 'center', paddingHorizontal: 20, minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Pressable onPress={onLogo} accessibilityRole="link" accessibilityLabel="Los Tres García, inicio" style={{ cursor: web ? 'pointer' : undefined, minHeight: 44, justifyContent: 'center' }}>
           <Logo width={120} />

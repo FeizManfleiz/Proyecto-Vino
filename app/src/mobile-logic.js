@@ -14,8 +14,15 @@ export function sortWines(list, by) {
 }
 
 // "Tu mejor calificación": el vino de calidad más alta; en empate, el primero de la lista (el más reciente).
-// Los vinos sin laboratorio no cuentan. null si no hay ninguno con calificación.
-export const bestWine = list => list.reduce((m, w) => (hasQuality(w) && w.quality > (m?.quality ?? -Infinity) ? w : m), null);
+// Los vinos sin laboratorio y los de ejemplo no cuentan. null si no hay ninguno con calificación.
+export const bestWine = list => list.reduce((m, w) => (!w.ejemplo && hasQuality(w) && w.quality > (m?.quality ?? -Infinity) ? w : m), null);
+
+// Mis vinos guarda los `max` vinos sueltos más recientes (la lista va del más nuevo al más antiguo). Los que pertenecen a
+// un lote son su historial y nunca se quitan solos; los de ejemplo tampoco cuentan ni desplazan a los tuyos.
+export function limitWines(list, max) {
+  let sueltos = 0;
+  return list.filter(w => w.lote_id || w.ejemplo || ++sueltos <= max);
+}
 
 // Nombre del PDF al compartirlo: el título sin los caracteres que Windows, Android o iOS no aceptan en un nombre de
 // archivo (\ / : * ? " < > |), conservando los acentos. Con `date` (el reporte) se agrega el día: "… 2026-11-25.pdf".

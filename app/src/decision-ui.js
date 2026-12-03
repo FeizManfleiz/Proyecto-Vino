@@ -8,6 +8,7 @@ import { decisionActual, labExample } from './analysis';
 import { tick } from './cata-ui';
 import { Button, Card, Field, H, Icon, Kicker, P, RIPPLE } from './components';
 import { DESTINOS, ORDEN_DESTINOS, registroDecision } from './decision-core';
+import { generarCodigo } from './lotes-core';
 import model from './model.json';
 import { useReducedMotion } from './motion';
 import { decisionReportBody, fmt } from './pdf';
@@ -45,7 +46,7 @@ export const accionTexto = k => ({
 
 const fecha = iso => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function Pill({ text, colors: [bg, fg] }) {
+export function Pill({ text, colors: [bg, fg] }) {
   return (
     <View style={{ backgroundColor: bg, borderRadius: R.pill, paddingHorizontal: 12, paddingVertical: 5, borderWidth: bg === C.cream ? 1 : 0, borderColor: C.line }}>
       <Text style={{ fontFamily: F.bodySb, fontSize: 13, color: fg }}>{text}</Text>
@@ -54,7 +55,7 @@ function Pill({ text, colors: [bg, fg] }) {
 }
 
 // Mensaje después de registrar (o si falla), como el de "Guardar en Mis vinos"
-function Notice({ ok, text }) {
+export function Notice({ ok, text }) {
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{
       flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: R.sm, backgroundColor: ok ? `${C.olive}1a` : `${C.mauve}14`,
@@ -65,11 +66,22 @@ function Notice({ ok, text }) {
   );
 }
 
+// El lote del vino en la tarjeta y en su PDF: "Lote CS-26-P01-TK03-PROV · Parcela P1", o null si no tiene
+export const loteLinea = lote => (lote ? `Lote ${generarCodigo(lote)} · Parcela ${lote.parcela_id}` : null);
+// El lote de la tarjeta: el del vino guardado o, sin guardar, el elegido para guardarlo
+export const loteDeTarjeta = (bodega, a, wine) => (wine ? bodega.loteDe(wine) : bodega.lotes.find(l => l.id === a.loteId)) ?? null;
+export const EJEMPLO_NOTA = 'Datos de ejemplo: no son de la bodega.';
+
 // ---------- Lo primero que se lee: el destino y qué tan seguro es ----------
-export function DecisionHero({ d, vino }) {
+// `lote`: el del vino, si tiene. `ejemplo`: el vino es de "Cargar lotes de ejemplo".
+export function DecisionHero({ d, vino, lote, ejemplo }) {
   return (
     <View style={{ backgroundColor: C.wine, borderRadius: R.lg, padding: 20, gap: 10 }}>
-      <Text numberOfLines={2} style={{ fontFamily: F.bodySb, fontSize: 15, color: C.sand }}>{vino}</Text>
+      <View style={{ gap: 2 }}>
+        <Text numberOfLines={2} style={{ fontFamily: F.bodySb, fontSize: 15, color: C.sand }}>{vino}</Text>
+        {lote ? <Text selectable style={{ fontFamily: F.bodyMd, fontSize: 14, lineHeight: 20, color: C.white }}>{loteLinea(lote)}</Text> : null}
+        {ejemplo ? <Text style={{ fontFamily: F.bodySb, fontSize: 14, lineHeight: 20, color: C.white }}>{EJEMPLO_NOTA}</Text> : null}
+      </View>
       <View style={{ gap: 2 }}>
         <Kicker color={C.sage} style={{ marginBottom: 0 }}>DESTINO RECOMENDADO</Kicker>
         <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 40, lineHeight: 46, color: C.white }}>{d.destino.nombre}</Text>
@@ -299,12 +311,12 @@ export function RegistrarDecision({ d, wine, update, hint, noWine, notaProps }) 
   );
 }
 
-export function DecisionPdfButton({ d, vino, labEjemplo, decision, pdfBusy, onPdf }) {
+export function DecisionPdfButton({ d, vino, lote, ejemplo, labEjemplo, decision, pdfBusy, onPdf }) {
   return (
     <Button kind="outline" tone="wine" icon={web ? 'download' : 'share'} label={web ? 'Descargar tarjeta PDF' : 'Compartir tarjeta PDF'}
       spinner={!web} loadingLabel="Generando PDF…" loading={pdfBusy === DECISION_REPORT} disabled={!!pdfBusy && pdfBusy !== DECISION_REPORT}
       style={{ alignSelf: web ? 'flex-start' : 'stretch' }}
-      onPress={() => onPdf(DECISION_REPORT, decisionReportBody(d, { vino, labEjemplo, decision, acciones: d.acciones.map(accionTexto), origen: ORIGEN }), { dated: true })} />
+      onPress={() => onPdf(DECISION_REPORT, decisionReportBody(d, { vino, lote: loteLinea(lote), ejemplo: ejemplo ? EJEMPLO_NOTA : null, labEjemplo, decision, acciones: d.acciones.map(accionTexto), origen: ORIGEN }), { dated: true })} />
   );
 }
 
@@ -317,11 +329,12 @@ const abierto = (a, history) => (a.openedId && history.find(w => w.id === a.open
 
 // Registra en el vino guardado si el análisis es uno que se cargó de Mis vinos (o se acaba de guardar) y no cambió.
 // El detalle va en dos columnas sólo si cabe (≥ 680 px por dentro); en la columna de laptop va en una.
-export function DecisionCard({ a, history, update, wide, pad, pdfBusy, onPdf }) {
+export function DecisionCard({ a, history, bodega, update, wide, pad, pdfBusy, onPdf }) {
   const [inner, setInner] = useState(0);
   const d = decisionActual(a);
   const wine = abierto(a, history);
   const vino = wine ? wineLabel(wine) : 'Análisis sin guardar';
+  const deVino = { vino, lote: loteDeTarjeta(bodega, a, wine), ejemplo: wine?.ejemplo };
   const labEjemplo = d?.fuentes.lab && labExample(a) ? a.base.name : null;
   return (
     <Card style={{ padding: pad, gap: 24 }}>
@@ -333,14 +346,14 @@ export function DecisionCard({ a, history, update, wide, pad, pdfBusy, onPdf }) 
       </View>
       {d ? (
         <>
-          <DecisionHero d={d} vino={vino} />
+          <DecisionHero d={d} {...deVino} />
           <View onLayout={e => setInner(e.nativeEvent.layout.width)}>
             <DecisionDetail d={d} labEjemplo={labEjemplo} wide={inner >= 680} />
           </View>
           <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 20, gap: 20 }}>
             <RegistrarDecision key={`${wine?.id}-${d.destino.id}`} d={d} wine={wine} update={update}
               hint="Guarda el vino arriba, en «Guardar en Mis vinos», para registrar tu decisión: así queda junto a su análisis y su cata." />
-            <DecisionPdfButton d={d} vino={vino} labEjemplo={labEjemplo} decision={wine?.decision} pdfBusy={pdfBusy} onPdf={onPdf} />
+            <DecisionPdfButton d={d} {...deVino} labEjemplo={labEjemplo} decision={wine?.decision} pdfBusy={pdfBusy} onPdf={onPdf} />
             <DecisionOrigin />
           </View>
         </>

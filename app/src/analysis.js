@@ -2,6 +2,7 @@
 // Incluye la ficha de cata: el laboratorio y la cata del mismo vino viven juntos, y la tarjeta de decisión lee los dos.
 import { createContext, useContext, useMemo, useState } from 'react';
 import { decidir, labResumen } from './decision-core';
+import { avisoLote, generarCodigo } from './lotes-core';
 import { analysisSnapshot, sameSnapshot } from './mobile-logic';
 import model from './model.json';
 import { improve, percentile, predict } from './model-core';
@@ -95,6 +96,9 @@ export function useAnalysis() {
   const openedId = opened && sameSnapshot(opened.snap, analysisSnapshot({ values, type, variedad, marcados })) ? opened.id : null;
   const markSaved = id => setOpened({ id, snap: analysisSnapshot({ values, type, variedad, marcados }) });
 
+  // El lote al que irá lo que se guarde (opcional). Al abrir un vino es el suyo: otro análisis del mismo lote queda en él.
+  const [loteId, setLoteId] = useState(null);
+
   // Abre un vino de Mis vinos con su laboratorio y su cata. Si es "Sin laboratorio", el formulario vuelve al ejemplo
   // «Tinto» sin tocar (así, al volver a guardarlo, esos valores de ejemplo no se guardan como si fueran de este vino)
   // y el celular lo muestra en Cata.
@@ -104,6 +108,7 @@ export function useAnalysis() {
     else loadValues(PRESETS.Tinto, 'Tinto');
     loadCata(w.cata);
     setMode(w.values ? 'lab' : 'cata');
+    setLoteId(w.lote_id ?? null);
     setOpened({
       id: w.id,
       snap: analysisSnapshot({ values: vals.map(v => String(+v)), type, variedad: variedadDe(w.cata), marcados: marcadosDe(w.cata) }),
@@ -124,7 +129,7 @@ export function useAnalysis() {
 
   return {
     values, preset, type, setType, sim, live, simulated, base, edited, setField, loadValues, toggleSim, clearSim, applySim,
-    cata, openWine, mode, setMode, openedId, markSaved,
+    cata, openWine, mode, setMode, openedId, markSaved, loteId, setLoteId,
   };
 }
 
@@ -168,9 +173,12 @@ export function decisionDeVino(w) {
 
 // "Guardar en Mis vinos": nombre opcional y año de cosecha validado. `a` = useAnalysis() o useSharedAnalysis().
 // `what` = queSeGuarda(a); `note` lo explica antes de guardar. Al guardar, el análisis queda como ese vino (markSaved).
-export function useSaveWine({ a, history, save }) {
+// `bodega` (lotes.js): con un lote elegido (a.loteId) el vino se guarda en él y el año es el de su cosecha. Sin lote, todo igual.
+export function useSaveWine({ a, history, save, bodega }) {
   const [wineName, setWineName] = useState('');
-  const [vintage, setVintage] = useState('');
+  const [typedVintage, setVintage] = useState(null); // null: sin tocar, es el del lote o vacío
+  const lote = bodega?.lotes.find(l => l.id === a.loteId) ?? null;
+  const vintage = typedVintage ?? (lote ? String(lote.cosecha) : '');
   const [saveMsg, setSaveMsg] = useState(null); // { ok: boolean, text }
   const { r, x } = a.live;
   const c = a.cata.r;
@@ -192,8 +200,11 @@ export function useSaveWine({ a, history, save }) {
     if (year && !(/^\d{4}$/.test(year) && +year >= 1900 && +year <= maxYear)) {
       return setSaveMsg({ ok: false, text: `El año de cosecha debe tener 4 dígitos, entre 1900 y ${maxYear}.` });
     }
+    if (lote && year && +year !== lote.cosecha) {
+      return setSaveMsg({ ok: false, text: `El año de cosecha debe ser ${lote.cosecha}, el del lote ${generarCodigo(lote)}.` });
+    }
     const withLab = what !== 'cata';
-    const n = history.length + 1;
+    const n = history.filter(w => !w.ejemplo).length + 1;
     const name = wineName.trim() || (withLab ? `${r.isRed ? 'Tinto' : 'Blanco'} #${n}` : `${sensorial.variedades[a.cata.variedad].nombre} #${n}`);
     const cata = c ? {
       variedad: a.cata.variedad, marcados: [...a.cata.marcados],
@@ -201,15 +212,18 @@ export function useSaveWine({ a, history, save }) {
       modelo: sensorial.version, fecha: new Date().toISOString(),
     } : null;
     // Sin cata, el registro es idéntico al de antes. Sin laboratorio: las 4 variedades de la ficha son tintas.
+    // Un vino de ejemplo que se vuelve a guardar sin cambios sigue siendo de ejemplo.
+    const ejemplo = history.some(w => w.id === a.openedId && w.ejemplo);
+    const extra = { ...(lote && { lote_id: lote.id }), ...(ejemplo && { ejemplo: true }) };
     const item = withLab
-      ? { name, vintage: year || null, values: x, quality: r.quality, tier: r.tier.name, isRed: r.isRed, ...(cata && { cata }) }
-      : { name, vintage: year || null, values: null, quality: null, tier: null, isRed: 1, cata };
+      ? { name, vintage: year || null, values: x, quality: r.quality, tier: r.tier.name, isRed: r.isRed, ...(cata && { cata }), ...extra }
+      : { name, vintage: year || null, values: null, quality: null, tier: null, isRed: 1, cata, ...extra };
     const detail = withLab ? `${r.quality.toFixed(1)}/10${cata ? ` · cata ${pct}` : ''}` : `cata ${pct}, sin laboratorio`;
     try {
       const saved = await save(item);
       if (saved?.id) a.markSaved(saved.id);
-      setSaveMsg({ ok: true, text: `Guardado en Mis vinos: ${name}${year ? ` · ${year}` : ''} (${detail})` });
-      setWineName(''); setVintage('');
+      setSaveMsg({ ok: true, text: `Guardado en Mis vinos: ${name}${year ? ` · ${year}` : ''} (${detail})${lote ? `, en el lote ${generarCodigo(lote)}` : ''}` });
+      setWineName(''); setVintage(null);
     } catch {
       setSaveMsg({ ok: false, text: 'No se pudo guardar en este dispositivo. Intenta de nuevo.' });
     }
@@ -217,5 +231,9 @@ export function useSaveWine({ a, history, save }) {
   const onNameChange = t => { setWineName(t); setSaveMsg(null); };
   const onVintageChange = t => { setVintage(t.replace(/\D/g, '')); setSaveMsg(null); };
 
-  return { wineName, vintage, saveMsg, what, note, onNameChange, onVintageChange, onSave };
+  // Al cambiar de lote, el año vuelve a ser el suyo
+  const onLoteChange = id => { a.setLoteId(id); setVintage(null); setSaveMsg(null); };
+  const loteAviso = avisoLote(lote, { variedad: c ? a.cata.variedad : null, isRed: what === 'cata' ? 1 : r?.isRed });
+
+  return { wineName, vintage, saveMsg, what, note, bodega, lote, loteAviso, onLoteChange, onNameChange, onVintageChange, onSave };
 }

@@ -8,6 +8,8 @@ import { CATA_YEAR_ACCESSORY, CataHowSheet, CataKeyboardBar, CataScoreBar, ModeS
 import { CataDetail, CataFields, CataNote, CataSummary } from '../cata-ui';
 import { Button, Card, Container, IMG, KeyboardAvoid, P, TabHeader } from '../components';
 import { markTipSeen, tipSeen } from '../history';
+import { useSharedBodega } from '../lotes';
+import { LoteActivo } from '../lotes-ui';
 import { TabScroll } from '../mobile-ui';
 import { usePdf } from '../pdf';
 import { ImproveLink, ResultDetail, ResultSummary } from '../result-mobile';
@@ -35,7 +37,7 @@ export default function Analizar({ wineId, onWineOpened, showResult, onResultSho
   const { user } = useSession();
   const { history, save, best } = useWines();
   const a = useSharedAnalysis();
-  const s = useSaveWine({ a, history, save });
+  const s = useSaveWine({ a, history, save, bodega: useSharedBodega() });
   const [pdfBusy, pdf] = usePdf();
   const [showTip, setShowTip] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
@@ -93,8 +95,9 @@ export default function Analizar({ wineId, onWineOpened, showResult, onResultSho
           <StatChips history={history} best={best} />
         </TabHeader>
       }>
-        <Container style={{ marginTop: -20 }}>
+        <Container style={{ marginTop: -20, gap: 12 }}>
           <ModeSwitch value={a.mode} onChange={a.setMode} cataCount={a.cata.marcados.size} />
+          <LoteActivo s={s} />
         </Container>
 
         <Container onLayout={flow.onBodyLayout} style={{ marginTop: 24, gap: 24, display: lab ? 'flex' : 'none' }}>

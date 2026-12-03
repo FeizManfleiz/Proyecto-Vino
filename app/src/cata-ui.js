@@ -29,17 +29,18 @@ export const NIVEL_STYLE = { 'Premium probable': [C.sand, C.ink], 'En el límite
 // `a11y`: lo que el recuadro dice con palabras.
 export function wineView(w) {
   const pct = Number.isFinite(w.cata?.prob) ? porcentaje(w.cata.prob) : null; // un registro dañado no muestra "NaN"
+  const ejemplo = w.ejemplo && 'Ejemplo'; // de "Cargar lotes de ejemplo"
   const decidido = DESTINOS[w.decision?.elegido] && `Decidido: ${DESTINOS[w.decision.elegido].nombre}`;
   if (hasQuality(w)) {
     const [bg, fg] = TIER_STYLE[w.tier] ?? [C.cream, C.ink];
     const q = w.quality.toFixed(1);
-    return { bg, fg, badge: q, a11y: `calidad ${q}`, meta: [w.isRed ? 'Tinto' : 'Blanco', pct != null && `cata ${pct} %`, decidido] };
+    return { bg, fg, badge: q, a11y: `calidad ${q}`, meta: [ejemplo, w.isRed ? 'Tinto' : 'Blanco', pct != null && `cata\u00a0${pct}\u00a0%`, decidido] };
   }
   const [bg, fg] = NIVEL_STYLE[w.cata?.nivel] ?? [C.cream, C.ink];
   return {
     bg, fg, badge: pct != null ? `${pct}%` : '—',
     a11y: pct != null ? `${w.cata.nivel ?? 'Cata'}, ${pct} % de probabilidad de premium en la cata` : 'sin datos',
-    meta: ['Sin laboratorio', sensorial.variedades[w.cata?.variedad]?.nombre, decidido],
+    meta: [ejemplo, 'Sin laboratorio', sensorial.variedades[w.cata?.variedad]?.nombre, decidido],
   };
 }
 
@@ -93,10 +94,13 @@ export function CataNote() {
 // ---------- Ficha ----------
 
 // Variedad en píldoras que bajan de línea (4 nombres largos no caben en un control segmentado del celular)
-function VarietyPicker({ value, onChange }) {
+export const VarietyPicker = props => <PillRadio label="Variedad" options={VARIEDADES} {...props} />;
+
+// Opciones en píldoras de 48 px con semántica de radio: variedad, parcela
+export function PillRadio({ label, options, value, onChange }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Variedad" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {VARIEDADES.map(([nombre, id]) => {
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map(([nombre, id]) => {
         const on = value === id;
         return (
           <Pressable key={id} onPress={() => { if (!on) { tick(); onChange(id); } }} android_ripple={RIPPLE}

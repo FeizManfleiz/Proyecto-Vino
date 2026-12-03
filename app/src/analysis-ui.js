@@ -4,6 +4,8 @@ import { Pressable, Text, View } from 'react-native';
 import { wineView } from './cata-ui';
 import { Button, Card, Faded, Field, H, Icon, IMG, Kicker, Logo, P, RIPPLE, RIPPLE_ROUND, ScoreBar, Segmented, TIER_STYLE } from './components';
 import model from './model.json';
+import { generarCodigo } from './lotes-core';
+import { LoteSelector } from './lotes-ui';
 import { percentile } from './model-core';
 import { fmt, guides, reportBody } from './pdf';
 import { C, F, R, web } from './theme';
@@ -44,12 +46,13 @@ export const CHIP = web
   ? { backgroundColor: 'rgba(255,255,255,0.1)' }
   : { backgroundColor: `${C.ink}e6`, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }; // e6 = 90 %
 
-// Chips del encabezado: vinos guardados y mejor calificación
+// Chips del encabezado: vinos guardados y mejor calificación (los de ejemplo no cuentan)
 export function StatChips({ history, best }) {
+  const n = history.filter(w => !w.ejemplo).length;
   return (
     <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
       {[
-        [`${history.length}`, history.length === 1 ? 'vino guardado' : 'vinos guardados'],
+        [`${n}`, n === 1 ? 'vino guardado' : 'vinos guardados'],
         [best ? best.quality.toFixed(1) : '—', 'tu mejor calificación'],
       ].map(([v, l]) => (
         <View key={l} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, ...CHIP, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 6 }}>
@@ -110,12 +113,14 @@ export function AnalysisForm({ a, s, wide, pad, save = true }) {
 // `nameProps`/`yearProps` dejan al celular encadenar el teclado (la web no los pasa y queda igual).
 // `note`: qué se va a guardar (por omisión la de useSaveWine: laboratorio y cata, o sólo la cata). `onSave`: la ficha
 // de cata pide al menos un descriptor. `divider={false}`: sin la línea de arriba, cuando va en su propia tarjeta.
+// Con `s.bodega` también se elige el lote al que va el vino (opcional).
 export function SaveWineSection({ s, wide, nameProps, yearProps, note = s.note, onSave = s.onSave, divider = true }) {
   const save = () => onSave(); // sin el evento del botón o del teclado
   return (
     <View style={divider ? { borderTopWidth: 1, borderTopColor: C.line, marginTop: 8, paddingTop: 20 } : null}>
       <Kicker>GUARDAR EN MIS VINOS</Kicker>
       {note ? <P size={14} color={C.muted} style={{ marginTop: -4, marginBottom: 12, maxWidth: 640 }}>{note}</P> : null}
+      {s.bodega ? <LoteSelector s={s} /> : null}
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 12 : 0, alignItems: wide ? 'flex-end' : 'stretch' }}>
         <Field label="Nombre del vino" value={s.wineName} onChangeText={s.onNameChange}
           placeholder="Ej. Malbec Reserva" maxLength={60} onSubmitEditing={save}
@@ -284,7 +289,7 @@ export function RecsCard({ a, wide, pad, pdfBusy, onPdf }) {
 
 // Una fila de "Mis vinos": tocarla abre el vino (`verb` describe la acción para lectores de pantalla).
 // Un vino "Sin laboratorio" muestra su probabilidad de premium donde los demás muestran la calificación.
-function WineRow({ w, first, verb, onOpen, onDelete }) {
+function WineRow({ w, first, lote, verb, onOpen, onDelete }) {
   const v = wineView(w);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
@@ -296,7 +301,7 @@ function WineRow({ w, first, verb, onOpen, onDelete }) {
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ fontFamily: F.bodySb, fontSize: 15, color: C.ink }}>{w.name}</Text>
           <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>
-            {[...v.meta, w.vintage && `Cosecha ${w.vintage}`].filter(Boolean).join(' · ')} · guardado {new Date(w.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}
+            {[...v.meta, lote ? generarCodigo(lote) : w.vintage && `Cosecha ${w.vintage}`].filter(Boolean).join(' · ')} · guardado {new Date(w.date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}
           </Text>
         </View>
       </Pressable>
@@ -311,7 +316,7 @@ function WineRow({ w, first, verb, onOpen, onDelete }) {
 const EMPTY = 'Aún no guardas vinos. Guarda esta predicción para compararla con tus próximas cosechas.';
 
 // Tarjeta "Mis vinos". En web muestra los 8 más recientes; en la pestaña del celular, todos.
-export function HistoryCard({ history, best, wide, onOpen, onDelete, limit = 8, verb = 'Cargar', empty = EMPTY, emptyAction }) {
+export function HistoryCard({ history, loteDe, best, wide, onOpen, onDelete, limit = 8, verb = 'Cargar', empty = EMPTY, emptyAction }) {
   return (
     <Card style={{ padding: wide ? 28 : 20 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -326,7 +331,7 @@ export function HistoryCard({ history, best, wide, onOpen, onDelete, limit = 8, 
       ) : (
         <View style={{ marginTop: 8 }}>
           {history.slice(0, limit).map((w, i) => (
-            <WineRow key={w.id} w={w} first={i === 0} verb={verb} onOpen={onOpen} onDelete={onDelete} />
+            <WineRow key={w.id} w={w} first={i === 0} lote={loteDe?.(w)} verb={verb} onOpen={onOpen} onDelete={onDelete} />
           ))}
         </View>
       )}
