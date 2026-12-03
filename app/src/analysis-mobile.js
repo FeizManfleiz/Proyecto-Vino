@@ -268,7 +268,7 @@ function KeyboardBar({ a, s, flow, field }) {
   );
 }
 
-// Ejemplos en píldoras sueltas que bajan de línea: en un control segmentado, 4 nombres largos no caben en un celular
+// Ejemplos en píldoras sueltas que bajan de línea: en un control segmentado, los nombres largos no caben en un celular
 function Chips({ label, options, value, onChange }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

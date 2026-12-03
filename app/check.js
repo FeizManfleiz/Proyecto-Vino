@@ -28,10 +28,6 @@ assert.strictEqual(percentile(model, 0, 1), 0);
 assert.ok(percentile(model, CALIDAD_MAX, 1) >= 98 && percentile(model, CALIDAD_MAX, 0) >= 96, 'en el tope, casi todos quedan abajo');
 assert.ok(percentile(model, 6.2, 1) > percentile(model, 5.2, 1));
 assert.ok(model.cuts[0] > model.cuts[1] && model.cuts[1] > model.cuts[2], 'cortes de gama ordenados');
-const rc = predict(model, [5.5, 0.5, 0.2, 1.5, 0.06, 15, 50, 0.9945, 3.55, 0.65, 13.2]); // = REFERENCES en train.js
-assert.strictEqual(rc.isRed, 1);
-assert.ok(rc.quality >= 7, `entrenado como referencia de alta gama, debe predecir ≥7: ${rc.quality}`);
-assert.strictEqual(rc.tier.name, 'Premium', `Romanée-Conti estimado debe ser Premium, predijo ${rc.quality}`);
 
 // Rangos del celular: mínimo y máximo de wine.csv, y ningún ejemplo debe salir marcado
 const { GUIA, PRESETS, RANGES, rangeIssue, fieldIssue } = require('./src/wine-data.js');
@@ -49,6 +45,12 @@ assert.ok(rangeIssue('pH', 35) && rangeIssue('alcohol', 0), 'pH 35 y alcohol 0 d
 assert.strictEqual(fieldIssue('pH', '3,51'), null, 'la coma decimal es válida');
 assert.ok(fieldIssue('pH', ' ').bad && fieldIssue('pH', 'abc').bad && fieldIssue('pH', '-1').bad, 'vacío, texto y negativo impiden calcular');
 assert.strictEqual(fieldIssue('pH', '35').bad, false, 'fuera de rango sólo avisa');
+
+// El nombre de un ejemplo no contradice su resultado: "Tinto premium" es un tinto real de calidad 8 y sale Premium
+const premium = predict(model, PRESETS['Tinto premium']);
+assert.deepStrictEqual([premium.isRed, premium.tier.name], [1, 'Premium'], `"Tinto premium" sale ${premium.tier.name} (${premium.quality})`);
+const suya = csv.map(l => l.split(',')).find(v => model.features.every((f, j) => +v[cols.indexOf(f)] === PRESETS['Tinto premium'][j]));
+assert.deepStrictEqual([suya?.[cols.indexOf('type')], +suya?.[cols.indexOf('quality')]], ['red', 8], '"Tinto premium" debe estar en wine.csv con calidad 8');
 
 // Velo de las fotos del celular: opacidades válidas, sin cortes duros y fundido al color liso
 const { VEIL, veilLayers } = require('./src/photo-veil.js');
@@ -137,4 +139,4 @@ assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, variedad: 'CS' })),
 assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, marcados: new Set(['sedoso']) })), 'un descriptor menos');
 assert.ok(!sameSnapshot(null, abierto) && !sameSnapshot(abierto, null), 'sin vino abierto');
 
-console.log('OK', red.quality.toFixed(2), white.quality.toFixed(2), 'RC', rc.quality.toFixed(2), rc.tier.name, '· rangos', rows.length, 'vinos');
+console.log('OK', red.quality.toFixed(2), white.quality.toFixed(2), 'Tinto premium', premium.quality.toFixed(2), '· rangos', rows.length, 'vinos');

@@ -127,6 +127,20 @@ assert.strictEqual(tinto.acciones.length, 2);
 assert.strictEqual(real('Blanco').destino.id, 'joven');
 assert.match(real('Blanco').razones.join(' '), /blancos de referencia/);
 
+// La demo completa, con los números que se ven: Tinto en Revisar → bajar la volátil → todas las recomendaciones → cata → Reserva
+const paso = (cambios, c) => {
+  const x = PRESETS.Tinto.map((v, j) => cambios[model.features[j]] ?? v);
+  const r = predict(model, x, 1);
+  const d = decidir({ lab: labResumen(model, x, r), cata: c });
+  return [r.quality.toFixed(1), r.tier.name, d.destino.id, d.confianza, d.acuerdo];
+};
+const metas = Object.fromEntries(recsReales.map(k => [k.feature, k.target]));
+assert.deepStrictEqual(recsReales.map(k => k.feature), ['alcohol', 'volatile acidity', 'fixed acidity', 'sulphates']);
+assert.deepStrictEqual(paso({}).slice(0, 4), ['5.0', 'Bajo', 'revisar', 'baja']);
+assert.deepStrictEqual(paso({ 'volatile acidity': 0.413 }).slice(0, 4), ['5.4', 'Estándar', 'joven', 'baja']);
+assert.deepStrictEqual(paso(metas).slice(0, 4), ['6.1', 'Bueno', 'joven', 'baja']);
+assert.deepStrictEqual(paso(metas, C.alta), ['6.1', 'Bueno', 'reserva', 'alta', 'coinciden']);
+
 console.log(`Tinto de ejemplo → ${tinto.destino.nombre} (confianza ${tinto.confianza}): ${tinto.razones.join(' ')}`);
 console.log(`Premium + gran cata → ${decidir({ lab: lab('Premium'), cata: C.alta }).razones.join(' ')}`);
 console.log(`tarjeta de decisión OK (${casos.length} celdas de la matriz, ${n} combinaciones)`);
