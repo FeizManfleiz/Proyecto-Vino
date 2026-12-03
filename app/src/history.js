@@ -2,12 +2,16 @@
 // shortcut: AsyncStorage local igual que auth.js; mover al backend junto con las cuentas.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { limitWines } from './mobile-logic';
+import { CALIDAD_MAX } from './model-core';
 
 const key = email => `vino.history.${email}`;
 const MAX = 50; // vinos sueltos; los que pertenecen a un lote no tienen límite
 
+// Un vino guardado cuando la escala llegaba a 10 se lee con el tope de hoy
+const conTope = w => (w.quality > CALIDAD_MAX ? { ...w, quality: CALIDAD_MAX } : w);
+
 export async function loadHistory(email) {
-  try { return JSON.parse((await AsyncStorage.getItem(key(email))) || '[]'); } catch { return []; }
+  try { return JSON.parse((await AsyncStorage.getItem(key(email))) || '[]').map(conTope); } catch { return []; }
 }
 
 // Cambia la lista con `fn(lista) → lista nueva` y la guarda

@@ -5,6 +5,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { SCALES } from './analysis-ui';
 import { Button, Card, Icon, Kicker, P, RIPPLE, ScoreBar, TIER_STYLE } from './components';
 import model from './model.json';
+import { CALIDAD_MAX } from './model-core';
 import { potentialGain } from './mobile-logic';
 import { reportBody } from './pdf';
 import { C, F, R } from './theme';
@@ -31,7 +32,7 @@ export function ResultSummary({ a, onFix }) {
   const [tierBg, tierFg] = TIER_STYLE[r.tier.name];
   const q = r.quality.toFixed(1);
   return (
-    <View accessible accessibilityLabel={`Calidad estimada ${q} de 10, gama ${r.tier.name}. Mejor que el ${pct}% de los ${kind(r)} analizados.`}
+    <View accessible accessibilityLabel={`Calidad estimada ${q} de ${CALIDAD_MAX}, gama ${r.tier.name}. Mejor que el ${pct}% de los ${kind(r)} analizados.`}
       style={{ backgroundColor: C.wine, borderRadius: R.lg, padding: 20 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Kicker color={C.sand} style={{ marginBottom: 0 }}>CALIDAD ESTIMADA</Kicker>
@@ -43,7 +44,7 @@ export function ResultSummary({ a, onFix }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
           <Text style={{ fontFamily: F.display, fontSize: 88, lineHeight: 100, color: C.white, fontVariant: ['tabular-nums'] }}>{q}</Text>
-          <Text style={{ fontFamily: F.displayMd, fontSize: 24, color: C.sage, marginBottom: 16 }}>/ 10</Text>
+          <Text style={{ fontFamily: F.displayMd, fontSize: 24, color: C.sage, marginBottom: 16 }}>/ {CALIDAD_MAX}</Text>
         </View>
         <View style={{ backgroundColor: tierBg, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 20 }}>
           <Text style={{ fontFamily: F.bodySb, fontSize: 14, color: tierFg }}>Gama {r.tier.name}</Text>

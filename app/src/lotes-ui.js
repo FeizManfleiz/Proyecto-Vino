@@ -19,6 +19,7 @@ import {
 import { CURVA_EJEMPLO } from './lotes-ejemplo';
 import { Destello, useDestello, usePresion, useSinMovimiento } from './lotes-motion';
 import { useReducedMotion } from './motion';
+import { CALIDAD_MAX } from './model-core';
 import { C, F, R, web } from './theme';
 import { wineLabel } from './wines';
 
@@ -132,7 +133,7 @@ export function LoteCard({ r, onPress, selected }) {
   const aviso = l.estado === 'fermentacion' && (f.alerta || f.vigilar) ? f.texto : null;
   const cifras = enFermentacion
     ? [[ultima?.densidad.toFixed(3), '', 'densidad'], [f.progreso == null ? null : Math.round(f.progreso * 100), '%', 'del camino a seco']]
-    : [[r.calidad?.toFixed(1), '/ 10', 'calidad', r.evolucion.calidad.tendencia], [r.premium, '%', 'premium', r.evolucion.premium.tendencia]];
+    : [[r.calidad?.toFixed(1), `/ ${CALIDAD_MAX}`, 'calidad', r.evolucion.calidad.tendencia], [r.premium, '%', 'premium', r.evolucion.premium.tendencia]];
   const voz = [
     `Lote ${r.codigo}`, l.ejemplo && 'ejemplo', meta, ESTADOS[l.estado],
     ...cifras.map(([v, u, t]) => `${t} ${v == null ? 'sin datos' : `${v} ${u}`}`), aviso ?? (enFermentacion && f.texto),

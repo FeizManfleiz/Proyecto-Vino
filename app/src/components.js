@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, PixelRatio, Platform, P
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
 import LOGO from './brand/logo-svg';
+import { CALIDAD_MAX } from './model-core';
 import { VEIL, veilLayers } from './photo-veil';
 import { C, F, R, MAXW, web } from './theme';
 
@@ -72,11 +73,11 @@ export function Segmented({ options, value, onChange, label, dark, minHeight = 4
   );
 }
 
-// Barra de calidad 0–10
-export function ScoreBar({ value, color = C.sand, track = 'rgba(255,255,255,0.15)' }) {
+// Barra de la calidad (0 a CALIDAD_MAX) o, con `max`, de otra escala: la cata usa 100
+export function ScoreBar({ value, max = CALIDAD_MAX, color = C.sand, track = 'rgba(255,255,255,0.15)' }) {
   return (
     <View style={{ height: 8, borderRadius: 4, backgroundColor: track, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.max(0, Math.min(100, value * 10))}%`, height: '100%', backgroundColor: color, borderRadius: 4 }} />
+      <View style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%`, height: '100%', backgroundColor: color, borderRadius: 4 }} />
     </View>
   );
 }

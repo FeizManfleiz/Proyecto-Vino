@@ -6,7 +6,7 @@ import { Button, Card, Faded, Field, H, Icon, IMG, Kicker, Logo, P, RIPPLE, RIPP
 import model from './model.json';
 import { generarCodigo } from './lotes-core';
 import { LoteSelector } from './lotes-ui';
-import { percentile } from './model-core';
+import { CALIDAD_MAX, percentile } from './model-core';
 import { fmt, guides, reportBody } from './pdf';
 import { C, F, R, web } from './theme';
 import { wineLabel } from './wines';
@@ -164,7 +164,7 @@ export function ResultCard({ a, pad, pdfBusy, onPdf }) {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 112, lineHeight: 120, color: C.white }}>{r.quality.toFixed(1)}</Text>
-            <Text style={{ fontFamily: F.displayMd, fontSize: 28, color: C.sage, marginBottom: 18 }}>/ 10</Text>
+            <Text style={{ fontFamily: F.displayMd, fontSize: 28, color: C.sage, marginBottom: 18 }}>/ {CALIDAD_MAX}</Text>
           </View>
           <ScoreBar value={r.quality} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>

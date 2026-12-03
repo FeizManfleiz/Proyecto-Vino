@@ -7,6 +7,7 @@ import { LOGO_COLORS } from './components';
 import { notify } from './dialogs';
 import { pdfFileName } from './mobile-logic';
 import { DESTINOS } from './decision-core';
+import { CALIDAD_MAX } from './model-core';
 import { porcentaje, resumenCata } from './sensorial-core';
 import { namedPdf, pdfFonts } from './pdf-files';
 
@@ -102,7 +103,7 @@ const recsHtml = (recs, labels) => (recs.length
 export function reportBody(model, labels, values, r, recs) {
   const rows = model.features.map((f, i) => `<tr><td>${labels[f]}</td><td>${esc(values[i])}</td></tr>`).join('');
   return `<h1>Reporte de predicción</h1><small>${new Date().toLocaleString()}</small>
-<h2>Resultado</h2><p class="big">${r.quality.toFixed(1)} / 10</p>
+<h2>Resultado</h2><p class="big">${r.quality.toFixed(1)} / ${CALIDAD_MAX}</p>
 <p><b>Gama:</b> ${r.tier.name} — ${r.tier.desc}</p>
 <p><b>Tipo:</b> ${r.isRed ? 'Tinto' : 'Blanco'} (probabilidad de tinto ${(r.pRed * 100).toFixed(0)}%)</p>
 <h2>Perfil de sabor</h2><table class="t">

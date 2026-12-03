@@ -115,7 +115,7 @@ export function CataScoreBar({ r, bar, keyboard, onPress }) {
           </View>
           <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.bodyMd, fontSize: 12, color: C.sand, fontVariant: ['tabular-nums'] }}>≈ {r.puntos} ± {r.margenPuntos} pts</Text>
         </View>
-        <ScoreBar value={pct / 10} />
+        <ScoreBar value={pct} max={100} />
       </View>
       <Text style={{ fontFamily: F.bodySb, fontSize: 14, color: C.sand }}>Ver</Text>
     </>

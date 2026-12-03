@@ -5,7 +5,7 @@ import { decidir, labResumen } from './decision-core';
 import { avisoLote, generarCodigo } from './lotes-core';
 import { analysisSnapshot, sameSnapshot } from './mobile-logic';
 import model from './model.json';
-import { improve, percentile, predict } from './model-core';
+import { CALIDAD_MAX, improve, percentile, predict } from './model-core';
 import sensorial from './sensorial.json';
 import { descriptores, porcentaje, scoreCata } from './sensorial-core';
 import { PRESETS } from './wine-data';
@@ -184,7 +184,7 @@ export function useSaveWine({ a, history, save, bodega }) {
   const c = a.cata.r;
   const what = queSeGuarda(a);
   const pct = c ? `${porcentaje(c.prob)} % premium` : '';
-  const note = what === 'both' ? `Se guardan el análisis de laboratorio (${r.quality.toFixed(1)}/10) y la ficha de cata (${pct}).`
+  const note = what === 'both' ? `Se guardan el análisis de laboratorio (${r.quality.toFixed(1)}/${CALIDAD_MAX}) y la ficha de cata (${pct}).`
     : what === 'cata' ? `Se guarda sólo la ficha de cata (${pct}): el laboratorio sigue en el ejemplo «${a.base.name}» y no se guarda.`
       : !r && c ? 'Para guardar, corrige los valores marcados en rojo del análisis de laboratorio.'
         : null;
@@ -218,7 +218,7 @@ export function useSaveWine({ a, history, save, bodega }) {
     const item = withLab
       ? { name, vintage: year || null, values: x, quality: r.quality, tier: r.tier.name, isRed: r.isRed, ...(cata && { cata }), ...extra }
       : { name, vintage: year || null, values: null, quality: null, tier: null, isRed: 1, cata, ...extra };
-    const detail = withLab ? `${r.quality.toFixed(1)}/10${cata ? ` · cata ${pct}` : ''}` : `cata ${pct}, sin laboratorio`;
+    const detail = withLab ? `${r.quality.toFixed(1)}/${CALIDAD_MAX}${cata ? ` · cata ${pct}` : ''}` : `cata ${pct}, sin laboratorio`;
     try {
       const saved = await save(item);
       if (saved?.id) a.markSaved(saved.id);

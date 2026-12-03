@@ -1,5 +1,8 @@
 // Lógica de predicción compartida por la app (Android/web) y por train.js.
 
+// La calidad va de 0 a 8: ningún tinto de wine.csv pasa de 8. Todo lo que muestra la escala (textos y barras) lee este valor.
+const CALIDAD_MAX = 8;
+
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 // x: valores en el orden de model.features. red: 1/0, o undefined para usar el tipo predicho.
@@ -8,7 +11,7 @@ function predict(model, x, red) {
   const pRed = 1 / (1 + Math.exp(-dot([1, ...z], model.typeWeights)));
   const isRed = red ?? (pRed > 0.5 ? 1 : 0);
   const raw = dot([1, ...z, isRed], model.qualityWeights);
-  const quality = Math.min(10, Math.max(0, raw));
+  const quality = Math.min(CALIDAD_MAX, Math.max(0, raw));
   return { quality, pRed, isRed, tier: tier(quality, model.cuts), flavor: flavor(model, x, isRed) };
 }
 
@@ -78,4 +81,4 @@ function percentile(model, quality, isRed) {
   return Math.round((100 * below) / total);
 }
 
-module.exports = { predict, improve, percentile };
+module.exports = { CALIDAD_MAX, predict, improve, percentile };

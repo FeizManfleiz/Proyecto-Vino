@@ -1,6 +1,6 @@
 # Predictor de Vinos (React Native / Expo)
 
-Una sola base de código para **Android** y **web**. Predice calidad (0–10), tipo (tinto/blanco) y perfil de sabor, y descarga PDFs (reporte + guías).
+Una sola base de código para **Android** y **web**. Predice calidad (0–8), tipo (tinto/blanco) y perfil de sabor, y descarga PDFs (reporte + guías).
 
 ```bash
 npm install
@@ -46,7 +46,7 @@ Reentrenar: `npm run train` (los coeficientes de abajo cambian si cambian los da
 ## Fórmulas
 
 ### 1. Datos y partición
-Cada vino tiene 11 variables químicas $x_1 \dots x_{11}$, el tipo $r$ (1 = tinto, 0 = blanco) y la calidad $q$ (0–10).
+Cada vino tiene 11 variables químicas $x_1 \dots x_{11}$, el tipo $r$ (1 = tinto, 0 = blanco) y la calidad $q$ (la escala original del dataset es 0–10; en los datos, los tintos van de 3 a 8 y los blancos de 3 a 9).
 Se mezclan con semilla fija (generador de Lehmer $s_{k+1} = 16807\, s_k \bmod (2^{31}-1)$, $s_0 = 42$) y se separa
 80% entrenamiento ($n = 5197$) / 20% prueba (1300).
 
@@ -72,7 +72,9 @@ $$\mu_j = \frac{1}{n}\sum_{i=1}^{n} x_{ij} \qquad \sigma_j = \sqrt{\frac{1}{n}\s
 ### 3. Calidad: regresión lineal (ridge)
 Vector de diseño $\mathbf{d} = [1, z_1, \dots, z_{11}, r]$ (13 componentes). Predicción:
 
-$$\hat q = \mathbf{w}^\top \mathbf{d} = w_0 + \sum_{j=1}^{11} w_j z_j + w_{12}\, r \qquad \hat q_{\text{final}} = \min(10, \max(0, \hat q))$$
+$$\hat q = \mathbf{w}^\top \mathbf{d} = w_0 + \sum_{j=1}^{11} w_j z_j + w_{12}\, r \qquad \hat q_{\text{final}} = \min(8, \max(0, \hat q))$$
+
+El tope es 8 (`CALIDAD_MAX` en `src/model-core.js`) porque ningún tinto del dataset pasa de 8. La app muestra la calidad sobre 8.
 
 Los pesos se obtienen resolviendo las ecuaciones normales con regularización ridge ($\lambda = 10^{-3}$, sin penalizar el intercepto),
 por eliminación de Gauss con pivoteo parcial:
