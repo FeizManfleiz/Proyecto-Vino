@@ -260,7 +260,7 @@ export function Veil({ layers, color, width, height }) {
 // Barra de navegación fija (estilo apple.com) con el logo de la marca
 export function NavBar({ children, onLogo }) {
   return (
-    <View style={{ backgroundColor: 'rgba(32,21,29,0.96)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
+    <View style={{ backgroundColor: C.ink, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
       <View style={{ maxWidth: MAXW, width: '100%', alignSelf: 'center', paddingHorizontal: 20, minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Pressable onPress={onLogo} accessibilityRole="link" accessibilityLabel="Los Tres García, inicio" style={{ cursor: web ? 'pointer' : undefined, minHeight: 44, justifyContent: 'center' }}>
           <Logo width={120} />
