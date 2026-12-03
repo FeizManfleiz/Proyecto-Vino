@@ -37,11 +37,26 @@ function Marca({ x, y, w = 80, align = 'center', color = C.muted, strong, childr
 
 const PROBLEMA = { detenida: 'Se detiene', lenta: `Pasa de ${A} días` };
 const MARCA_W = 112;
-// Dónde va el nombre del problema: encima de la curva en todo su ancho, para que no la cruce
-function lugarMarca(curva, mal, w) {
-  const cx = Math.min(w - MARCA_W / 2, Math.max(MARCA_W / 2, mal.x));
-  const cerca = curva.filter((p, i) => Math.abs(p.x - cx) <= MARCA_W / 2 + 4 || Math.abs((curva[i + 1] ?? p).x - cx) <= MARCA_W / 2);
-  return { x: cx, y: Math.max(26, Math.min(...cerca.map(p => p.y)) - 12) };
+const DETIENE_W = 88; // lo que ocupa "Se detiene", con algo de margen por la letra del sistema
+const PLAZO_H = 18; // renglón de arriba, sólo para el nombre de la franja: así no se encima con la curva ni con el problema
+const PLAZO_W = 176;
+// La altura de la curva en cualquier x, entre dos lecturas
+function alturaEn(curva, x) {
+  const i = curva.findIndex(p => p.x >= x);
+  if (i < 1) return curva[i ? curva.length - 1 : 0].y;
+  const [a, b] = [curva[i - 1], curva[i]];
+  return a.y + (b.y - a.y) * ((x - a.x) / (b.x - a.x));
+}
+// Dónde va el nombre del problema: encima de la curva en todo su ancho, para que no la cruce. Si ahí no cabe (se detuvo muy
+// arriba), va debajo. `lado`: a la izquierda de su línea, para no quedar sobre la franja del plazo normal.
+function lugarMarca(curva, mal, w, lado) {
+  const x = lado ? mal.x - 6 - DETIENE_W / 2 : Math.min(w - MARCA_W / 2, Math.max(MARCA_W / 2, mal.x));
+  const [izq, der] = [x - (lado ? DETIENE_W : MARCA_W) / 2, x + (lado ? DETIENE_W : MARCA_W) / 2];
+  const ys = [alturaEn(curva, izq), alturaEn(curva, der), ...curva.filter(p => p.x >= izq && p.x <= der).map(p => p.y)];
+  const arriba = Math.min(...ys) - 12;
+  const abajo = Math.max(...ys) + 26;
+  const pegada = lado ? -7 : 9; // al lado, la línea cubre el alto del texto; si no, empieza donde termina
+  return arriba >= PLAZO_H + 8 ? { x, y: arriba, de: arriba + pegada, a: mal.y - 8 } : { x, y: abajo, de: mal.y + 8, a: abajo - pegada };
 }
 
 // Densidad arriba y temperatura abajo, más tenue, sobre los mismos días. La franja marca cuándo es normal terminar; la línea
@@ -51,13 +66,13 @@ const T_DENSIDAD = 300;
 export function FermentacionChart({ f }) {
   const [w, onLayout] = useAncho();
   const { ref, visto, medir } = useEnVista();
-  const H = 176;
+  const H = 176 + PLAZO_H - 2;
   const HT = 72;
   const maxDia = Math.max(A, Math.ceil(f.puntos[f.puntos.length - 1].dia));
   const x = d => EJE + (d / maxDia) * (w - EJE - DER);
   const ds = f.puntos.map(p => p.densidad);
   const [lo, hi] = [Math.min(0.985, ...ds), Math.max(1.1, Math.ceil(Math.max(...ds) * 50) / 50)];
-  const y = v => 14 + ((hi - v) / (hi - lo)) * (H - 22);
+  const y = v => PLAZO_H + 12 + ((hi - v) / (hi - lo)) * (H - PLAZO_H - 20);
   const ts = f.puntos.filter(p => p.temperatura != null);
   const [tlo, thi] = [Math.min(15, ...ts.map(p => p.temperatura)), Math.max(35, ...ts.map(p => p.temperatura))];
   const yt = v => 8 + ((thi - v) / (thi - tlo)) * (HT - 16);
@@ -65,7 +80,11 @@ export function FermentacionChart({ f }) {
   const temp = ts.map(p => ({ x: x(p.dia), y: yt(p.temperatura) }));
   const fin = curva[curva.length - 1];
   const mal = f.desde != null ? curva[f.desde] : null;
-  const marca = mal && w > 0 ? lugarMarca(curva, mal, w) : null;
+  const lado = !!mal && f.estado === 'detenida' && mal.x + MARCA_W / 2 > x(DE) && mal.x - MARCA_W / 2 < x(A);
+  const marca = mal && w > 0 ? lugarMarca(curva, mal, w, lado) : null;
+  // El nombre de la franja va centrado en ella; si no cabe, alineado con su orilla
+  const medio = (x(DE) + x(A)) / 2;
+  const plazo = medio + PLAZO_W / 2 > w - DER ? { x: x(A), align: 'right' } : medio - PLAZO_W / 2 < EJE ? { x: x(DE), align: 'left' } : { x: medio };
   const paso = maxDia <= 14 ? 2 : Math.ceil(maxDia / 6);
   const dias = Array.from({ length: Math.floor(maxDia / paso) + 1 }, (_, i) => i * paso);
 
@@ -77,7 +96,7 @@ export function FermentacionChart({ f }) {
           <Text style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted, marginBottom: 8 }}>Baja mientras el azúcar se vuelve alcohol.</Text>
           <View style={{ height: H }}>
             <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
-              <Rect x={x(DE)} y={0} width={x(A) - x(DE)} height={H} fill={C.cream} />
+              <Rect x={x(DE)} y={PLAZO_H} width={x(A) - x(DE)} height={H - PLAZO_H} fill={C.cream} />
               {[1.05, 1.1, 1.15].filter(v => v <= hi).map(v => <Line key={v} x1={EJE} x2={w - DER} y1={y(v)} y2={y(v)} stroke={C.line} strokeWidth={1} />)}
               <Line x1={EJE} x2={w - DER} y1={y(SECO)} y2={y(SECO)} stroke={C.olive} strokeWidth={1.5} strokeDasharray="4 4" />
             </Svg>
@@ -93,11 +112,11 @@ export function FermentacionChart({ f }) {
             {[1.05, 1.1, 1.15].filter(v => v <= hi).map(v => <Marca key={v} x={EJE - 8} y={y(v)} w={EJE} align="right">{v.toFixed(3)}</Marca>)}
             <Marca x={EJE - 8} y={y(SECO)} w={EJE} align="right" color={C.olive}>{SECO.toFixed(3)}</Marca>
             <Marca x={x(0)} y={y(SECO) - 10} align="left" color={C.olive}>Vino seco</Marca>
-            <Marca x={(x(DE) + x(A)) / 2} y={8}>Lo normal</Marca>
+            <Marca {...plazo} y={8} w={PLAZO_W}>Plazo normal: {DE}–{A} días</Marca>
             {marca ? (
               <Aparece ver={visto} delay={T_DENSIDAD}>
-                <View style={{ position: 'absolute', left: mal.x - 0.75, top: marca.y + 9, width: 1.5, height: Math.max(0, mal.y - 8 - marca.y - 9), backgroundColor: C.mauve }} />
-                <Marca x={marca.x} y={marca.y} w={MARCA_W} color={C.mauve} strong>{PROBLEMA[f.estado]}</Marca>
+                <View style={{ position: 'absolute', left: mal.x - 0.75, top: marca.de, width: 1.5, height: Math.max(0, marca.a - marca.de), backgroundColor: C.mauve }} />
+                <Marca x={lado ? mal.x - 6 : marca.x} y={marca.y} w={MARCA_W} align={lado ? 'right' : 'center'} color={C.mauve} strong>{PROBLEMA[f.estado]}</Marca>
               </Aparece>
             ) : null}
           </View>
