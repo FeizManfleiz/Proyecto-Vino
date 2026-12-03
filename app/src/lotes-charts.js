@@ -70,10 +70,11 @@ export function FermentacionChart({ f }) {
   const dias = Array.from({ length: Math.floor(maxDia / paso) + 1 }, (_, i) => i * paso);
 
   return (
-    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={textoCurva(f)} onLayout={e => { onLayout(e); medir(); }} style={{ minHeight: H + HT + 64 }}>
+    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={textoCurva(f)} onLayout={e => { onLayout(e); medir(); }} style={{ minHeight: H + HT + 90 }}>
       {w > 0 ? (
         <>
           <Text style={{ fontFamily: F.bodySb, fontSize: 13, color: C.ink }}>Densidad</Text>
+          <Text style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted, marginBottom: 8 }}>Baja mientras el azúcar se vuelve alcohol.</Text>
           <View style={{ height: H }}>
             <Svg width={w} height={H} style={StyleSheet.absoluteFill}>
               <Rect x={x(DE)} y={0} width={x(A) - x(DE)} height={H} fill={C.cream} />
@@ -187,10 +188,10 @@ function Serie({ ver, titulo, origen, s, decimales, unidad, dominio, guias, colo
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
             {n > 1 ? (
               <InView.Provider value={ver}>
-                <CountUp from={s.puntos[0].v} to={s.ultimo} duration={300} delay={total} decimals={decimales} style={[NUMERO, { color }]} />
+                <CountUp from={s.puntos[0].v} to={s.ultimo} duration={300} delay={total} decimals={decimales} maxFontSizeMultiplier={1.1} style={[NUMERO, { color }]} />
               </InView.Provider>
-            ) : <Text style={[NUMERO, { color: n ? color : C.muted }]}>{n ? s.ultimo.toFixed(decimales) : '—'}</Text>}
-            <Text style={{ fontFamily: F.displayMd, fontSize: 18, color: C.muted }}>{s.ultimo == null ? '' : unidad}</Text>
+            ) : <Text maxFontSizeMultiplier={1.1} style={[NUMERO, { color: n ? color : C.muted }]}>{n ? s.ultimo.toFixed(decimales) : '—'}</Text>}
+            <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: F.displayMd, fontSize: 18, color: C.muted }}>{s.ultimo == null ? '' : unidad}</Text>
           </View>
           <Tendencia t={s.tendencia} />
         </View>

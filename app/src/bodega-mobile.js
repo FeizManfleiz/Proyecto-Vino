@@ -2,12 +2,13 @@
 // mismas de la web.
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Kicker, P } from './components';
+import { Button, Card, P } from './components';
 import { centro, DEFINICION_PROVISIONAL, MAPA, PARCELAS } from './lotes-core';
-import { CargarEjemplos, EjemplosAviso, LoteCard, NuevoLote, useDespliegue, useLotes } from './lotes-ui';
+import { CargarEjemplos, EjemplosAviso, LoteCard, NuevoLote, Titulo, useDespliegue, useLotes } from './lotes-ui';
 import { Entrada } from './lotes-motion';
 import { MapaParcelas, ParcelaCard, ParcelaResumen, useParcelas } from './parcelas-ui';
 import { Sheet } from './sheet';
+import { C } from './theme';
 
 export function LotesView({ bodega, onLote }) {
   const [nuevo, setNuevo] = useState(false);
@@ -23,10 +24,7 @@ export function LotesView({ bodega, onLote }) {
         </Card>
       ) : rs.length ? <Button icon="plus" label="Crear un lote" onPress={() => abrir(true)} /> : (
         <Card style={{ padding: 20, gap: 16 }}>
-          <View>
-            <Kicker>LOTES</Kicker>
-            <P size={15}>Un lote reúne la fermentación, los análisis y las catas de un mismo vino, con su código de trazabilidad.</P>
-          </View>
+          <P size={15}>Un lote reúne la fermentación, los análisis y las catas de un mismo vino, con su código de trazabilidad.</P>
           <Button icon="plus" label="Crear un lote" onPress={() => abrir(true)} />
           <CargarEjemplos bodega={bodega} />
         </Card>
@@ -67,17 +65,17 @@ export function ParcelasView({ bodega, onLote, mostrar }) {
   const cerrar = () => setVisible(false);
   return (
     <View style={{ gap: 16 }}>
-      {bodega.hayEjemplos ? <EjemplosAviso bodega={bodega} /> : null}
       <Card style={{ padding: 16, gap: 12 }}>
-        <View>
-          <Kicker style={{ marginBottom: 4 }}>MAPA DE PARCELAS</Kicker>
-          <P size={14}>Toca una parcela para ver su resumen.</P>
+        <View style={{ gap: 4 }}>
+          <Titulo>Mapa de parcelas</Titulo>
+          <P size={14} color={C.muted}>Toca una parcela para ver su resumen.</P>
         </View>
         <View ref={mapa} collapsable={false}>
           <MapaParcelas resumenes={resumenes} seleccion={visible ? sel : null} onSelect={elegir} />
         </View>
-        <P size={13}>{DEFINICION_PROVISIONAL}</P>
+        <P size={13} color={C.muted}>{DEFINICION_PROVISIONAL}</P>
       </Card>
+      {bodega.hayEjemplos ? <EjemplosAviso bodega={bodega} /> : null}
       {resumenes.map((x, i) => (
         <View key={x.parcela.id} ref={n => { tarjetas.current[x.parcela.id] = n; }} collapsable={false}>
           <Entrada clave={x.parcela.id} i={i + 1}>

@@ -34,6 +34,12 @@ export function destinosTexto(conteo) {
   return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t[t.length - 1]}` : t[0];
 }
 
+// El destino de la parcela, y de cuántos lotes sale si no todos tienen análisis o cata
+export function destinoParcela(r) {
+  const n = Object.values(r.destinos).reduce((s, x) => s + x, 0);
+  return n && n < r.n ? `${destinosTexto(r.destinos)} (${n} de ${cuenta(r.n, 'lote', 'lotes')})` : destinosTexto(r.destinos);
+}
+
 // ---------- Mapa ----------
 const BORDE = 2.5;
 const [T_TRAZO, DESFASE] = [300, 60]; // al verse por primera vez, los contornos se dibujan uno tras otro
@@ -140,7 +146,7 @@ export function MapaParcelas({ resumenes, seleccion, onSelect }) {
       <View style={{ gap: 4 }}>
         <Text style={{ fontFamily: F.bodySb, fontSize: 14, lineHeight: 20, color: C.ink }}>{MAPA.leyenda}.</Text>
         {resumenes.some(r => r.n) ? clave(<View style={{ width: 16, height: 16, borderRadius: 4, borderWidth: 2, borderColor: C.wine, backgroundColor: C.sage }} />,
-          'Con lotes. El número es su % premium promedio.') : null}
+          `Con lotes. El número es su % premium promedio${resumenes.some(r => r.ejemplo) ? '; “Ej.” es de ejemplo.' : '.'}`) : null}
         {resumenes.some(r => r.alertas) ? clave(<Icon name="alert" size={16} color={C.wine} />, 'Con una fermentación por revisar hoy.') : null}
       </View>
     </View>
@@ -159,7 +165,6 @@ function Dato({ t, children }) {
 
 // Las cifras para decidir la inversión: cuántos lotes, % premium promedio (y de cuántos sale), destinos y decisiones
 function Cifras({ r }) {
-  const destinos = destinosTexto(r.destinos);
   const decisiones = destinosTexto(r.decisiones);
   return (
     <View style={{ gap: 14 }}>
@@ -168,7 +173,7 @@ function Cifras({ r }) {
         <Cifra valor={r.premium} unidad="%" color={C.olive}
           rotulo={r.conCata ? `premium promedio, de ${cuenta(r.conCata, 'lote con cata', 'lotes con cata')}` : 'premium promedio, falta una cata'} />
       </View>
-      <Dato t="Destino recomendado">{destinos ?? 'Falta un análisis o una cata'}</Dato>
+      <Dato t="Destino recomendado">{destinoParcela(r) ?? 'Falta un análisis o una cata'}</Dato>
       <Dato t="Decisiones registradas">{decisiones ? `${decisiones} (${r.decididos} de ${cuenta(r.n, 'lote', 'lotes')})` : 'Ninguna todavía'}</Dato>
       {r.alertas ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

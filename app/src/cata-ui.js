@@ -34,7 +34,7 @@ export function wineView(w) {
   if (hasQuality(w)) {
     const [bg, fg] = TIER_STYLE[w.tier] ?? [C.cream, C.ink];
     const q = w.quality.toFixed(1);
-    return { bg, fg, badge: q, a11y: `calidad ${q}`, meta: [ejemplo, w.isRed ? 'Tinto' : 'Blanco', pct != null && `cata ${pct}\u00a0%`, decidido] };
+    return { bg, fg, badge: q, a11y: `calidad ${q}`, meta: [ejemplo, w.isRed ? 'Tinto' : 'Blanco', pct != null && `cata\u00a0${pct}\u00a0%`, decidido] };
   }
   const [bg, fg] = NIVEL_STYLE[w.cata?.nivel] ?? [C.cream, C.ink];
   return {

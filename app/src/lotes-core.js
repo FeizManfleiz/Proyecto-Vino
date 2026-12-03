@@ -83,6 +83,12 @@ const generarCodigo = l => [
   l.estado === 'embotellado' && l.fecha_embotellado ? l.fecha_embotellado.slice(2).replace(/-/g, '') : PROV,
 ].join('-');
 
+// El código mientras se llena el formulario (todo en texto): lo que falta sale como ··
+const codigoParcial = ({ variedad, cosecha, parcela_id, recipiente_tipo, recipiente_num }) => [
+  variedad ?? '··', /^\d{4}$/.test(cosecha) ? cosecha.slice(2) : '··', parcela_id ? `P${dos(+parcela_id.slice(1))}` : 'P··',
+  `${recipiente_tipo}${+recipiente_num ? dos(+recipiente_num) : '··'}`, PROV,
+].join('-');
+
 // El código en partes, o { error } con lo que está mal
 function leerCodigo(txt) {
   const p = String(txt).trim().toUpperCase().split('-');
@@ -323,7 +329,7 @@ function avisoLote(lote, { variedad, isRed }) {
 module.exports = {
   VARIEDADES, ESTADOS, ORDEN_ESTADOS, RECIPIENTES, PARCELAS, MAPA, DEFINICION_PROVISIONAL, perimetro, centro, zona,
   escribirFecha, mascaraFecha, leerFecha, deIsoDia, isoDia,
-  generarCodigo, leerCodigo, validarCodigo, recipienteTexto, errorLote, leerEmbotellado,
+  generarCodigo, codigoParcial, leerCodigo, validarCodigo, recipienteTexto, errorLote, leerEmbotellado,
   REGLAS_FERMENTACION, leerDensidad, leerTemperatura, leerLectura, fermentacion, textoCurva,
   REGLAS_EVOLUCION, TENDENCIAS, evolucion, resumenLote, resumenParcela, ordenarLotes, avisoLote,
 };

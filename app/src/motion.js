@@ -34,7 +34,7 @@ export function Reveal({ delay = 0, style, children }) {
 }
 
 // Número que cuenta (desde 0 si no se dice otra cosa) cuando su sección es visible
-export function CountUp({ to, from = 0, duration = 1400, delay = 0, decimals = 0, prefix = '', suffix = '', style, locale = 'es-MX' }) {
+export function CountUp({ to, from = 0, duration = 1400, delay = 0, decimals = 0, prefix = '', suffix = '', style, locale = 'es-MX', maxFontSizeMultiplier }) {
   const visible = useContext(InView);
   const reduced = useReducedMotion();
   const [n, setN] = useState(reduced ? to : from);
@@ -52,5 +52,5 @@ export function CountUp({ to, from = 0, duration = 1400, delay = 0, decimals = 0
     return () => cancelAnimationFrame(raf);
   }, [visible, reduced, to, from, duration, delay]);
   const txt = n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return <Text style={style} accessibilityLabel={`${prefix}${to}${suffix}`}>{prefix}{txt}{suffix}</Text>;
+  return <Text style={style} maxFontSizeMultiplier={maxFontSizeMultiplier} accessibilityLabel={`${prefix}${to}${suffix}`}>{prefix}{txt}{suffix}</Text>;
 }

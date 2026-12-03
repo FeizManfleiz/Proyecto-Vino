@@ -14,6 +14,10 @@ const base = { id: 'a', variedad: 'CS', cosecha: 2026, parcela_id: 'P1', recipie
 assert.strictEqual(K.generarCodigo(base), 'CS-26-P01-TK03-261112', 'el ejemplo del Plan v2');
 assert.strictEqual(K.generarCodigo({ ...base, estado: 'crianza', fecha_embotellado: null }), 'CS-26-P01-TK03-PROV');
 assert.strictEqual(K.generarCodigo({ ...base, estado: 'crianza' }), 'CS-26-P01-TK03-PROV', 'sin embotellar sigue provisional aunque tenga fecha');
+const vacio = { variedad: null, parcela_id: null, recipiente_tipo: 'TK', recipiente_num: '', cosecha: '' };
+assert.strictEqual(K.codigoParcial(vacio), '··-··-P··-TK··-PROV', 'formulario vacío');
+assert.strictEqual(K.codigoParcial({ ...vacio, variedad: 'MA', cosecha: '202', recipiente_num: '0' }), 'MA-··-P··-TK··-PROV', 'año a medias y tanque 0: todavía faltan');
+assert.strictEqual(K.codigoParcial({ variedad: 'CS', parcela_id: 'P1', recipiente_tipo: 'TK', recipiente_num: '3', cosecha: '2026' }), 'CS-26-P01-TK03-PROV', 'lleno: igual que generarCodigo');
 assert.deepStrictEqual(K.leerCodigo('cs-26-p01-tk03-261112 '), {
   variedad: 'CS', cosecha: 2026, parcela_id: 'P1', recipiente_tipo: 'TK', recipiente_num: 3, provisional: false, fecha_embotellado: '2026-11-12',
 });

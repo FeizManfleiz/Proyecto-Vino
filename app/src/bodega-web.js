@@ -2,10 +2,10 @@
 // lotes-ui.js y parcelas-ui.js, las mismas del celular.
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Container, H, Kicker, P, Segmented, TextLink } from './components';
+import { Button, Card, Container, H, P, Segmented, TextLink } from './components';
 import { Entrada, useEnVista } from './lotes-motion';
-import { CargarEjemplos, cuenta, EjemplosAviso, LoteCard, LoteDetalle, NuevoLote, useLotes } from './lotes-ui';
-import { destinosTexto, MapaParcelas, ParcelaCard, useParcelas } from './parcelas-ui';
+import { CargarEjemplos, cuenta, EjemplosAviso, LoteCard, LoteDetalle, NuevoLote, Titulo, useLotes } from './lotes-ui';
+import { destinoParcela, MapaParcelas, ParcelaCard, useParcelas } from './parcelas-ui';
 import { C, F, R } from './theme';
 
 const VISTAS = [['Lotes', 'lotes'], ['Parcelas', 'parcelas']];
@@ -100,9 +100,9 @@ function Parcelas({ bodega, wide, irA, onLote }) {
     <View style={{ gap: 24 }}>
       <View ref={arriba} style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: wide ? 'flex-start' : 'stretch' }}>
         <Card style={{ flex: wide ? 5 : undefined, padding: wide ? 28 : 16, gap: 12 }}>
-          <View>
-            <Kicker style={{ marginBottom: 4 }}>MAPA DE PARCELAS</Kicker>
-            <P size={14}>Elige una parcela para ver su resumen.</P>
+          <View style={{ gap: 4 }}>
+            <Titulo>Mapa de parcelas</Titulo>
+            <P size={14} color={C.muted}>Elige una parcela para ver su resumen.</P>
           </View>
           <MapaParcelas resumenes={resumenes} seleccion={sel} onSelect={elegir} />
         </Card>
@@ -121,8 +121,8 @@ function Comparar({ resumenes, sel, onSelect, wide }) {
     <Text key={i} style={{ flex: COLS[i][1], fontFamily: fuerte ? F.bodySb : F.body, fontSize: 15, lineHeight: 21, color: texto === '—' ? C.muted : C.ink, fontVariant: ['tabular-nums'] }}>{texto}</Text>
   );
   return (
-    <Card style={{ padding: wide ? 28 : 16 }}>
-      <Kicker>COMPARAR PARCELAS</Kicker>
+    <Card style={{ padding: wide ? 28 : 16, gap: 4 }}>
+      <View style={{ marginBottom: 8 }}><Titulo>Comparar parcelas</Titulo></View>
       {wide ? (
         <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, paddingBottom: 8 }}>
           {COLS.map(([t, f]) => <Text key={t} style={{ flex: f, fontFamily: F.bodySb, fontSize: 13, lineHeight: 18, color: C.muted }}>{t}</Text>)}
@@ -133,7 +133,7 @@ function Comparar({ resumenes, sel, onSelect, wide }) {
         const on = id === sel;
         const ej = r.ejemplo ? ' (ejemplo)' : '';
         const premium = r.premium == null ? '—' : `${r.premium} %${ej}`;
-        const destino = destinosTexto(r.destinos) ?? '—';
+        const destino = destinoParcela(r) ?? '—';
         const decididos = r.n ? `${r.decididos} de ${r.n}` : '—';
         return (
           <Pressable key={id} onPress={() => onSelect(id)} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on}

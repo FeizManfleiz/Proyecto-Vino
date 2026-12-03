@@ -2,7 +2,7 @@
 // decisión), el formulario para crear uno y el selector de lote de "Guardar en Mis vinos". Todo lo que se calcula es de
 // lotes-core.js; aquí sólo se pinta. `bodega` es lo que devuelve useBodega (lotes.js).
 import { useMemo, useRef, useState } from 'react';
-import { LayoutAnimation, Platform, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, LayoutAnimation, Platform, Pressable, Text, View } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { decisionDeVino } from './analysis';
@@ -13,7 +13,7 @@ import { EJEMPLO_NOTA, Notice, Pill } from './decision-ui';
 import { confirm } from './dialogs';
 import { EvolucionChart, FermentacionChart, Tendencia } from './lotes-charts';
 import {
-  avisoLote, deIsoDia, errorLote, escribirFecha, ESTADOS, generarCodigo, leerEmbotellado, leerLectura, mascaraFecha, ORDEN_ESTADOS,
+  avisoLote, codigoParcial, deIsoDia, errorLote, escribirFecha, ESTADOS, generarCodigo, leerEmbotellado, leerLectura, mascaraFecha, ORDEN_ESTADOS,
   ordenarLotes, PARCELAS, RECIPIENTES, recipienteTexto, resumenLote, VARIEDADES,
 } from './lotes-core';
 import { CURVA_EJEMPLO } from './lotes-ejemplo';
@@ -26,6 +26,7 @@ const ios = Platform.OS === 'ios';
 const cursor = web ? 'pointer' : undefined;
 const BOTONES = { gap: 8, flexDirection: web ? 'row' : 'column', flexWrap: web ? 'wrap' : 'nowrap' };
 const ANCHO = { alignSelf: web ? 'flex-start' : 'stretch' }; // botones: a lo ancho en el celular, a su medida en la web
+const SIN_FONDO = { ...ANCHO, ...(web && { paddingHorizontal: 12, marginLeft: -12 }) }; // los que son sólo texto: en la web, alineados con su columna
 // iOS: el teclado numérico no tiene "Listo"; éste sí, y trae punto, coma y diagonal. Así no hace falta una barra por campo.
 const NUMEROS = Platform.select({ ios: 'numbers-and-punctuation', default: 'decimal-pad' });
 const ENTEROS = Platform.select({ ios: 'numbers-and-punctuation', default: 'number-pad' });
@@ -62,8 +63,8 @@ export function Cifra({ valor, unidad, rotulo, color = C.wine, children }) {
   return (
     <View style={{ gap: 4, flexGrow: 1, flexBasis: 96 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 40, lineHeight: 48, color: valor == null ? C.muted : color, fontVariant: ['tabular-nums'] }}>{valor ?? '—'}</Text>
-        {valor != null && unidad ? <Text style={{ fontFamily: F.displayMd, fontSize: 16, color: C.muted }}>{unidad}</Text> : null}
+        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.display, fontSize: 40, lineHeight: 48, color: valor == null ? C.muted : color, fontVariant: ['tabular-nums'] }}>{valor ?? '—'}</Text>
+        {valor != null && unidad ? <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.displayMd, fontSize: 16, color: C.muted }}>{unidad}</Text> : null}
       </View>
       <Text style={{ fontFamily: F.bodyMd, fontSize: 13, lineHeight: 18, color: C.muted }}>{rotulo}</Text>
       {children}
@@ -189,7 +190,9 @@ export function NuevoLote({ bodega, inicial, onCreado, onCancel }) {
   const [st, guardar] = useGuardar();
   const set = k => x => { setV(o => ({ ...o, [k]: x })); setError(null); };
   const datos = { ...v, cosecha: +v.cosecha, recipiente_num: +v.recipiente_num, estado: 'fermentacion' };
-  const listo = !errorLote(datos, bodega.lotes);
+  // Con todo lleno, lo que impide crearlo (p. ej. un código repetido) se dice antes de tocar el botón
+  const lleno = v.variedad && v.parcela_id && v.recipiente_num && v.cosecha.length === 4;
+  const impide = lleno ? errorLote(datos, bodega.lotes) : null;
 
   const crear = async () => {
     const e = errorLote(datos, bodega.lotes);
@@ -209,12 +212,14 @@ export function NuevoLote({ bodega, inicial, onCreado, onCancel }) {
         error={!!error && error.startsWith('La cosecha')} style={{ marginBottom: 0, width: 160 }} />
       <View accessible style={{ backgroundColor: C.cream, borderRadius: R.sm, padding: 14, gap: 2 }}>
         <Text style={{ fontFamily: F.bodySb, fontSize: 13, color: C.muted }}>Código provisional</Text>
-        <Text style={{ fontFamily: F.display, fontSize: 20, lineHeight: 26, letterSpacing: 0.4, color: listo ? C.wine : C.muted }}>
-          {listo ? generarCodigo(datos) : 'Completa los datos'}
+        <Text style={{ fontFamily: F.display, fontSize: 20, lineHeight: 26, letterSpacing: 0.4, color: lleno && !impide ? C.wine : C.muted }}>
+          {codigoParcial(v)}
         </Text>
-        <Text style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted }}>Al embotellar, PROV cambia por la fecha y el código queda definitivo.</Text>
+        <Text style={{ fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted }}>
+          {lleno ? 'Al embotellar, PROV cambia por la fecha y el código queda definitivo.' : 'Se arma con lo que elijas: variedad, año, parcela y recipiente.'}
+        </Text>
       </View>
-      {error || st.error ? <Notice text={error ?? st.error} /> : null}
+      {error || impide || st.error ? <Notice text={error ?? impide ?? st.error} /> : null}
       <View style={BOTONES}>
         <Button icon="check" label="Crear lote" onPress={crear} loading={st.busy} spinner={!web} loadingLabel="Guardando…" />
         {onCancel ? <Button kind="ghost" label="Cancelar" onPress={onCancel} /> : null}
@@ -317,17 +322,15 @@ export function LoteActivo({ s }) {
 // ---------- Ejemplos ----------
 export function EjemplosAviso({ bodega }) {
   const [st, guardar] = useGuardar();
+  // En un renglón, para que los lotes y el mapa queden en la primera pantalla
   return (
-    <View style={{ borderWidth: 1.5, borderColor: C.mauve, borderRadius: R.md, backgroundColor: C.white, padding: 16, gap: 12, ...(web && { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }) }}>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', ...(web && { flexGrow: 1, flexShrink: 1, flexBasis: 300 }) }}>
-        <Icon name="info" color={C.mauve} />
-        <Text style={{ flex: 1, fontFamily: F.bodyMd, fontSize: 14, lineHeight: 20, color: C.ink }}>
-          Hay lotes de ejemplo: sus curvas, análisis y catas son simulados, no son de la bodega.
-        </Text>
+    <View style={{ borderWidth: 1.5, borderColor: C.mauve, borderRadius: R.md, backgroundColor: C.white, paddingVertical: web ? 14 : 10, paddingLeft: 16, paddingRight: web ? 16 : 10, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ flex: 1, fontFamily: F.bodyMd, fontSize: 14, lineHeight: 20, color: C.ink }}>Los lotes de ejemplo son simulados, no son de la bodega.</Text>
+        <Button kind="outline" icon="trash" label="Borrar" a11y="Borrar los lotes de ejemplo" loading={st.busy} spinner loadingLabel="Borrando…" style={{ paddingHorizontal: 16 }}
+          onPress={() => guardar(bodega.borrarEjemplos)} />
       </View>
       {st.error ? <Notice text={st.error} /> : null}
-      <Button kind="outline" icon="trash" label="Borrar ejemplos" loading={st.busy} spinner={!web} loadingLabel="Borrando…" style={ANCHO}
-        onPress={() => guardar(bodega.borrarEjemplos)} />
     </View>
   );
 }
@@ -343,10 +346,11 @@ export function CargarEjemplos({ bodega, style }) {
 }
 
 // ---------- Detalle ----------
+export const Titulo = ({ children }) => <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 24, lineHeight: 30, color: C.ink }}>{children}</Text>;
 const Seccion = ({ titulo, derecha, children }) => (
   <Card style={{ padding: 20, gap: 16 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 24, lineHeight: 30, color: C.ink }}>{titulo}</Text>
+      <Titulo>{titulo}</Titulo>
       {derecha}
     </View>
     {children}
@@ -394,7 +398,10 @@ function Estado({ r, bodega, onEmbotellado }) {
     if (e) return setError(e);
     if (await guardar(() => bodega.cambiarLote(l.id, patch))) {
       exito(); animar(); setError(null); setAbierto(null);
-      if (patch.estado === 'embotellado') onEmbotellado?.();
+      if (patch.estado === 'embotellado') {
+        AccessibilityInfo.announceForAccessibility(`Lote embotellado. Código definitivo: ${generarCodigo({ ...l, ...patch })}`);
+        onEmbotellado?.();
+      }
     }
   };
   const aCrianza = () => cambiar({ estado: 'crianza', recipiente_tipo: tipo, recipiente_num: +num });
@@ -450,7 +457,7 @@ function Estado({ r, bodega, onEmbotellado }) {
           {l.estado === 'fermentacion' ? <Button kind="outline" label="Pasar a crianza" style={ANCHO} onPress={() => abrir('crianza')} /> : null}
           {l.estado === 'crianza' ? <Button kind="outline" icon="lock" label="Embotellar" style={ANCHO} onPress={() => abrir('embotellar')} /> : null}
           {l.estado !== 'fermentacion' ? (
-            <Button kind="ghost" icon="undo" label={l.estado === 'crianza' ? 'Volver a fermentación' : 'Corregir el embotellado'} style={ANCHO} onPress={regresar} />
+            <Button kind="ghost" icon="undo" label={l.estado === 'crianza' ? 'Volver a fermentación' : 'Corregir el embotellado'} style={SIN_FONDO} onPress={regresar} />
           ) : null}
         </View>
       )}
@@ -540,7 +547,7 @@ function Fermentacion({ r, bodega }) {
           <Button kind={l.estado === 'fermentacion' ? 'solid' : 'outline'} icon="plus" label="Registrar lectura" style={ANCHO} onPress={() => { animar(); setForm(true); }} />
         ) : null}
       {n ? (
-        <Button kind="ghost" icon={lista ? 'x' : undefined} label={lista ? 'Ocultar lecturas' : `Ver ${cuenta(n, 'lectura', 'lecturas')}`} style={ANCHO}
+        <Button kind="ghost" icon={lista ? 'x' : undefined} label={lista ? 'Ocultar lecturas' : `Ver ${cuenta(n, 'lectura', 'lecturas')}`} style={SIN_FONDO}
           onPress={() => { animar(); setLista(x => !x); }} />
       ) : null}
       {lista && n ? <Lecturas puntos={f.puntos} bodega={bodega} /> : null}
@@ -550,7 +557,7 @@ function Fermentacion({ r, bodega }) {
 
 function VinoRow({ w, first, onOpen, onDecision }) {
   const v = wineView(w);
-  const meta = [...v.meta, dia(new Date(w.date), true)].filter(Boolean).join(' · ');
+  const meta = [...v.meta, dia(new Date(w.date), true)].filter(Boolean).join(' · ');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
       <Pressable onPress={() => onOpen(w)} android_ripple={RIPPLE} accessibilityRole="button" accessibilityLabel={`${w.name}, ${v.a11y}, ${meta}`} accessibilityHint="Abre el vino en Analizar"
@@ -618,7 +625,7 @@ function Analisis({ r, bodega, onOpenWine, onDecision, onAnalizar }) {
       ) : <P size={15} color={C.muted}>Todavía no hay análisis ni catas de este lote. Lo que guardes desde aquí queda en él.</P>}
       <Button kind="outline" icon="flask" label="Analizar para este lote" style={ANCHO} onPress={() => onAnalizar(l)} />
       {candidatos.length ? (
-        <Button kind="ghost" label={elegir ? 'Listo' : 'Elegir de Mis vinos'} style={ANCHO} onPress={() => { animar(); setElegir(x => !x); }} />
+        <Button kind="ghost" label={elegir ? 'Listo' : 'Elegir de Mis vinos'} style={SIN_FONDO} onPress={() => { animar(); setElegir(x => !x); }} />
       ) : null}
       {elegir && candidatos.length ? <ElegirVinos l={l} vinos={candidatos} bodega={bodega} /> : null}
     </Seccion>
