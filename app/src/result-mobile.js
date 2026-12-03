@@ -2,14 +2,14 @@
 // tarjeta clara debajo y el acceso corto a la pestaña Mejorar (las recomendaciones y el simulador viven ahí:
 // improve-mobile.js). La web sigue con ResultCard/RecsCard de analysis-ui.js.
 import { Platform, Pressable, Text, View } from 'react-native';
-import { SCALES } from './analysis-ui';
-import { Button, Card, Icon, Kicker, P, RIPPLE, ScoreBar, TIER_STYLE } from './components';
+import { QualityBar, SCALES } from './analysis-ui';
+import { Button, Card, Icon, Kicker, P, RIPPLE, TIER_STYLE } from './components';
 import model from './model.json';
 import { CALIDAD_MAX } from './model-core';
 import { potentialGain } from './mobile-logic';
 import { reportBody } from './pdf';
 import { C, F, R } from './theme';
-import { LABELS } from './wine-data';
+import { GUIA, LABELS } from './wine-data';
 
 const ios = Platform.OS === 'ios';
 const REPORT = 'Reporte de predicción';
@@ -32,7 +32,7 @@ export function ResultSummary({ a, onFix }) {
   const [tierBg, tierFg] = TIER_STYLE[r.tier.name];
   const q = r.quality.toFixed(1);
   return (
-    <View accessible accessibilityLabel={`Calidad estimada ${q} de ${CALIDAD_MAX}, gama ${r.tier.name}. Mejor que el ${pct}% de los ${kind(r)} analizados.`}
+    <View accessible accessibilityLabel={`Calidad estimada ${q} de ${CALIDAD_MAX}, gama ${r.tier.name}. Mejor que el ${pct}% de los ${kind(r)} analizados. En la barra, ${GUIA.nombre}: ${GUIA.valor}, ${GUIA.nota}.`}
       style={{ backgroundColor: C.wine, borderRadius: R.lg, padding: 20 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Kicker color={C.sand} style={{ marginBottom: 0 }}>CALIDAD ESTIMADA</Kicker>
@@ -41,7 +41,7 @@ export function ResultSummary({ a, onFix }) {
           <Text style={{ fontFamily: F.bodyMd, fontSize: 12, color: C.sage }}>En vivo</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
           <Text style={{ fontFamily: F.display, fontSize: 88, lineHeight: 100, color: C.white, fontVariant: ['tabular-nums'] }}>{q}</Text>
           <Text style={{ fontFamily: F.displayMd, fontSize: 24, color: C.sage, marginBottom: 16 }}>/ {CALIDAD_MAX}</Text>
@@ -50,7 +50,7 @@ export function ResultSummary({ a, onFix }) {
           <Text style={{ fontFamily: F.bodySb, fontSize: 14, color: tierFg }}>Gama {r.tier.name}</Text>
         </View>
       </View>
-      <ScoreBar value={r.quality} />
+      <QualityBar apilada value={r.quality} />
       <Text style={{ fontFamily: F.bodySb, color: C.sand, fontSize: 15, marginTop: 14 }}>
         Mejor que el {pct}% de los {kind(r)} analizados
       </Text>

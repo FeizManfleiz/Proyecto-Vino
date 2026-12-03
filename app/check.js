@@ -28,13 +28,15 @@ assert.strictEqual(percentile(model, 0, 1), 0);
 assert.ok(percentile(model, CALIDAD_MAX, 1) >= 98 && percentile(model, CALIDAD_MAX, 0) >= 96, 'en el tope, casi todos quedan abajo');
 assert.ok(percentile(model, 6.2, 1) > percentile(model, 5.2, 1));
 assert.ok(model.cuts[0] > model.cuts[1] && model.cuts[1] > model.cuts[2], 'cortes de gama ordenados');
-const rc = predict(model, [5.5, 0.5, 0.2, 1.5, 0.06, 15, 50, 0.9945, 3.55, 0.65, 13.2]); // = PRESETS['Romanée-Conti (estimado)'] = REFERENCES en train.js
+const rc = predict(model, [5.5, 0.5, 0.2, 1.5, 0.06, 15, 50, 0.9945, 3.55, 0.65, 13.2]); // = REFERENCES en train.js
 assert.strictEqual(rc.isRed, 1);
 assert.ok(rc.quality >= 7, `entrenado como referencia de alta gama, debe predecir ≥7: ${rc.quality}`);
 assert.strictEqual(rc.tier.name, 'Premium', `Romanée-Conti estimado debe ser Premium, predijo ${rc.quality}`);
 
 // Rangos del celular: mínimo y máximo de wine.csv, y ningún ejemplo debe salir marcado
-const { PRESETS, RANGES, rangeIssue, fieldIssue } = require('./src/wine-data.js');
+const { GUIA, PRESETS, RANGES, rangeIssue, fieldIssue } = require('./src/wine-data.js');
+assert.ok(GUIA.valor > 0 && GUIA.valor <= CALIDAD_MAX, 'la guía cabe en la escala');
+assert.ok(!Object.keys(PRESETS).some(k => k.includes(GUIA.nombre)), 'la guía no es un ejemplo: ahí el modelo le daría otro número');
 const [head, ...csv] = require('fs').readFileSync(`${__dirname}/wine.csv`, 'utf8').trim().split(/\r?\n/);
 const cols = head.split(',');
 const rows = csv.map(l => l.split(',')).map(v => model.features.map(f => +v[cols.indexOf(f)])).filter(x => x.every(Number.isFinite));

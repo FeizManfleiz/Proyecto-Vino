@@ -76,6 +76,9 @@ $$\hat q = \mathbf{w}^\top \mathbf{d} = w_0 + \sum_{j=1}^{11} w_j z_j + w_{12}\,
 
 El tope es 8 (`CALIDAD_MAX` en `src/model-core.js`) porque ningún tinto del dataset pasa de 8. La app muestra la calidad sobre 8.
 
+**Guía fija.** La barra del resultado lleva una marca: "Romanée-Conti · 7.9 · guía de referencia, no medida" (`GUIA` en `src/wine-data.js`).
+Es un valor puesto por el equipo para comparar cualquier vino: no se midió (DRC no publica análisis) ni lo calcula el modelo.
+
 Los pesos se obtienen resolviendo las ecuaciones normales con regularización ridge ($\lambda = 10^{-3}$, sin penalizar el intercepto),
 por eliminación de Gauss con pivoteo parcial:
 
