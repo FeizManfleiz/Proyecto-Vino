@@ -1,6 +1,6 @@
 # Predictor de Vinos (React Native / Expo)
 
-Una sola base de código para **Android** y **web**. Predice calidad (0–10), tipo (tinto/blanco) y perfil de sabor, y descarga PDFs (reporte + guías).
+Una sola base de código para **Android** y **web**. Predice calidad (0–8), tipo (tinto/blanco) y perfil de sabor, y descarga PDFs (reporte + guías).
 
 ```bash
 npm install
@@ -46,7 +46,7 @@ Reentrenar: `npm run train` (los coeficientes de abajo cambian si cambian los da
 ## Fórmulas
 
 ### 1. Datos y partición
-Cada vino tiene 11 variables químicas $x_1 \dots x_{11}$, el tipo $r$ (1 = tinto, 0 = blanco) y la calidad $q$ (0–10).
+Cada vino tiene 11 variables químicas $x_1 \dots x_{11}$, el tipo $r$ (1 = tinto, 0 = blanco) y la calidad $q$ (la escala original del dataset es 0–10; en los datos, los tintos van de 3 a 8 y los blancos de 3 a 9).
 Se mezclan con semilla fija (generador de Lehmer $s_{k+1} = 16807\, s_k \bmod (2^{31}-1)$, $s_0 = 42$) y se separa
 80% entrenamiento ($n = 5197$) / 20% prueba (1300).
 
@@ -72,35 +72,39 @@ $$\mu_j = \frac{1}{n}\sum_{i=1}^{n} x_{ij} \qquad \sigma_j = \sqrt{\frac{1}{n}\s
 ### 3. Calidad: regresión lineal (ridge)
 Vector de diseño $\mathbf{d} = [1, z_1, \dots, z_{11}, r]$ (13 componentes). Predicción:
 
-$$\hat q = \mathbf{w}^\top \mathbf{d} = w_0 + \sum_{j=1}^{11} w_j z_j + w_{12}\, r \qquad \hat q_{\text{final}} = \min(10, \max(0, \hat q))$$
+$$\hat q = \mathbf{w}^\top \mathbf{d} = w_0 + \sum_{j=1}^{11} w_j z_j + w_{12}\, r \qquad \hat q_{\text{final}} = \min(8, \max(0, \hat q))$$
+
+El tope es 8 (`CALIDAD_MAX` en `src/model-core.js`) porque ningún tinto del dataset pasa de 8. La app muestra la calidad sobre 8.
+
+**Guía fija.** La barra del resultado lleva una marca: "Romanée-Conti · 7.9 · guía de referencia, no medida" (`GUIA` en `src/wine-data.js`).
+Es un valor puesto por el equipo para comparar cualquier vino: no se midió (DRC no publica análisis) ni lo calcula el modelo.
 
 Los pesos se obtienen resolviendo las ecuaciones normales con regularización ridge ($\lambda = 10^{-3}$, sin penalizar el intercepto),
 por eliminación de Gauss con pivoteo parcial:
 
-$$(D^\top W D + \lambda I')\,\mathbf{w} = D^\top W \mathbf{q} \qquad I' = \operatorname{diag}(0,1,\dots,1)$$
+$$(D^\top D + \lambda I')\,\mathbf{w} = D^\top \mathbf{q} \qquad I' = \operatorname{diag}(0,1,\dots,1)$$
 
-$W$ es diagonal: peso 1 para cada vino del dataset y $w_{\text{ref}} = 50$ para la referencia de alta gama
-(Romanée-Conti estimado, calidad 10; ver `REFERENCES` en `train.js` y la sección 6). La referencia solo entra a esta regresión.
+Todos los vinos del dataset pesan lo mismo, y sólo entran vinos del dataset.
 
-| Término | Peso $w$ | Sin referencia |
-|---|---|---|
-| Intercepto | 5.7738 | 5.7413 |
-| Acidez fija | −0.1376 | 0.1278 |
-| Acidez volátil | −0.2828 | −0.2410 |
-| Ácido cítrico | −0.0000 | −0.0076 |
-| Azúcar residual | 0.0159 | 0.3099 |
-| Cloruros | −0.0386 | −0.0174 |
-| SO₂ libre | 0.0768 | 0.0810 |
-| SO₂ total | −0.0601 | −0.0824 |
-| Densidad | 0.1929 | −0.3277 |
-| pH | −0.0219 | 0.0815 |
-| Sulfatos | 0.0734 | 0.1119 |
-| Alcohol | 0.5507 | 0.2557 |
-| Es tinto ($r$) | 0.2988 | 0.3221 |
+| Término | Peso $w$ |
+|---|---|
+| Intercepto | 5.7413 |
+| Acidez fija | 0.1278 |
+| Acidez volátil | −0.2410 |
+| Ácido cítrico | −0.0076 |
+| Azúcar residual | 0.3099 |
+| Cloruros | −0.0174 |
+| SO₂ libre | 0.0810 |
+| SO₂ total | −0.0824 |
+| Densidad | −0.3277 |
+| pH | 0.0815 |
+| Sulfatos | 0.1119 |
+| Alcohol | 0.2557 |
+| Es tinto ($r$) | 0.3221 |
 
 Como las variables están estandarizadas, el peso indica cuánto sube la calidad por cada desviación estándar.
-Lo que más sube la calidad: alcohol. Lo que más la baja: acidez volátil y acidez fija.
-Densidad, alcohol y azúcar están muy correlacionados, por eso la referencia cambia tanto esos pesos sin mover el error (MAE 0.554 → 0.555).
+De lo que se puede ajustar en bodega, lo que más la sube es el alcohol y lo que más la baja, la acidez volátil.
+Densidad, alcohol y azúcar están muy correlacionados: sus pesos se leen juntos, no uno por uno.
 
 ### 4. Tipo: regresión logística
 Vector $\mathbf{d}' = [1, z_1, \dots, z_{11}]$:
@@ -130,14 +134,14 @@ En la app, si el usuario elige el tipo, se usa ese $r$; en "Auto" se usa el tipo
 
 ### 5. Métricas (conjunto de prueba, $m = 1300$)
 
-$$\text{MAE} = \frac{1}{m}\sum_{i=1}^{m}|\hat q_i - q_i| = 0.555 \qquad \text{MAE}_{\text{base}} = \frac{1}{m}\sum_{i=1}^{m}|6 - q_i| = 0.631$$
+$$\text{MAE} = \frac{1}{m}\sum_{i=1}^{m}|\hat q_i - q_i| = 0.554 \qquad \text{MAE}_{\text{base}} = \frac{1}{m}\sum_{i=1}^{m}|6 - q_i| = 0.631$$
 
 $$\text{Accuracy} = \frac{\#\{\text{tipo predicho} = \text{tipo real}\}}{m} = 99.3\%$$
 
 `train.js` no guarda el modelo si $\text{MAE} \ge \text{MAE}_{\text{base}}$ o si accuracy $\le 95\%$.
 
 ### 6. Gama (a partir de $\hat q$)
-La regresión comprime las predicciones hacia la media: los 198 vinos reales de calidad ≥8 se predicen entre ~5.9 y 7.0,
+La regresión comprime las predicciones hacia la media: los 198 vinos reales de calidad ≥8 se predicen entre 5.3 y 7.0,
 así que con cortes fijos en 7/6/5 solo 2 de ellos salían Premium. Los cortes $c_t$ se calibran por cuantiles en entrenamiento:
 el % de vinos con $\hat q \ge c_t$ es igual al % con calidad real $q \ge t$ (`train.js` → `model.json → cuts`).
 
@@ -145,18 +149,16 @@ $$c_t = \text{cuantil}_{1-p_t}(\hat q) \qquad p_t = \frac{\#\{q_i \ge t\}}{n} \q
 
 | Condición | Gama |
 |---|---|
-| $\hat q \ge c_7 = 6.31$ | Premium |
-| $c_6 = 5.63 \le \hat q < c_7$ | Bueno |
-| $c_5 = 5.00 \le \hat q < c_6$ | Estándar |
+| $\hat q \ge c_7 = 6.26$ | Premium |
+| $c_6 = 5.64 \le \hat q < c_7$ | Bueno |
+| $c_5 = 5.02 \le \hat q < c_6$ | Estándar |
 | $\hat q < c_5$ | Bajo |
 
-Resultado en los 6497 vinos: vinos de calidad ≥8 en Premium 2 → 113; gama correcta 45.5% → 51.9% (53.1% sin la referencia).
+Resultado en los 6497 vinos: vinos de calidad ≥8 en Premium 2 → 113; gama correcta 45.5% → 53.1%.
 
-**Ejemplo Romanée-Conti (estimado).** DRC no publica análisis de laboratorio; el preset usa valores típicos de un Pinot Noir
-Grand Cru de Vosne-Romanée: alcohol 13.2%, pH 3.55, acidez total ~3.6 g/L H₂SO₄ (≈5.5 g/L tartárico), seco (1.5 g/L),
-SO₂ bajo (15/50 mg/L). Se usa como referencia de alta gama en el entrenamiento (calidad 10, peso 50).
-Predicción: 6.29 sin la referencia → 7.22 con ella (Premium). Peso 1 no mueve nada (6.32); peso 200 llega a 8.41 pero
-empeora el MAE de prueba a 0.594.
+**Romanée-Conti ya no está en el modelo.** Hasta el 3 de diciembre de 2026 el entrenamiento llevaba un punto sintético: una química
+estimada de Romanée-Conti con calidad 10 y peso de 50 vinos. Se quitó porque un 10 contradice la escala de 0 a 8 y no mejoraba nada: el MAE
+de prueba pasó de 0.5545 a 0.5544 y la gama correcta de 51.9% a 53.1%. Ahora es sólo la guía fija de la barra (sección 3).
 El modelo solo ve química y se entrenó con Vinho Verde portugués: no puede medir terroir, añejamiento ni prestigio.
 
 ### 7. Perfil de sabor (reglas, no modelo entrenado)

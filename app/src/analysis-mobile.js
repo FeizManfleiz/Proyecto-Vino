@@ -7,6 +7,7 @@ import { SaveWineSection, TYPES } from './analysis-ui';
 import { Button, Card, Icon, Kicker, RIPPLE, ScoreBar, Segmented, TIER_STYLE } from './components';
 import { TabDock } from './mobile-ui';
 import model from './model.json';
+import { CALIDAD_MAX } from './model-core';
 import { useReducedMotion } from './motion';
 import { C, F, R } from './theme';
 import { fieldIssue, LABELS, PRESETS } from './wine-data';
@@ -243,7 +244,7 @@ function KeyboardBar({ a, s, flow, field }) {
   if (!ios) return null;
   const { r, bad } = a.live;
   const last = field === 'year' || field === LAST;
-  const status = r ? `Calidad ${r.quality.toFixed(1)} de 10, gama ${r.tier.name}` : `Revisa ${count(bad.filter(Boolean).length, 'valor', 'valores')}`;
+  const status = r ? `Calidad ${r.quality.toFixed(1)} de ${CALIDAD_MAX}, gama ${r.tier.name}` : `Revisa ${count(bad.filter(Boolean).length, 'valor', 'valores')}`;
   const onPress = field === 'year' ? () => { Keyboard.dismiss(); s.onSave(); } : () => flow.goNext(field);
   return (
     <InputAccessoryView nativeID={accessoryId(field)} backgroundColor={C.ink} style={INLINE_OFF}>
@@ -255,7 +256,7 @@ function KeyboardBar({ a, s, flow, field }) {
           {r ? (
             <>
               <Text style={{ fontFamily: F.display, fontSize: 24, color: C.white, fontVariant: ['tabular-nums'] }}>{r.quality.toFixed(1)}</Text>
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.bodyMd, fontSize: 13, color: C.sand }}>/ 10 · Gama {r.tier.name}</Text>
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.bodyMd, fontSize: 13, color: C.sand }}>/ {CALIDAD_MAX} · Gama {r.tier.name}</Text>
             </>
           ) : (
             <Text style={{ fontFamily: F.bodySb, fontSize: 15, color: C.white }}>{status}</Text>
@@ -267,7 +268,7 @@ function KeyboardBar({ a, s, flow, field }) {
   );
 }
 
-// Ejemplos en píldoras sueltas que bajan de línea: en un control segmentado, 4 nombres largos no caben en un celular
+// Ejemplos en píldoras sueltas que bajan de línea: en un control segmentado, los nombres largos no caben en un celular
 function Chips({ label, options, value, onChange }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -326,7 +327,7 @@ export function LiveScoreBar({ a, flow }) {
   const hidden = !flow.barShown || (ios && flow.keyboard); // en iOS el teclado la tapa y su barra muestra la calificación
   const [tierBg, tierFg] = r ? TIER_STYLE[r.tier.name] : [];
   const label = r
-    ? `Calidad estimada ${r.quality.toFixed(1)} de 10, gama ${r.tier.name}${nWarn ? `, ${count(nWarn, 'valor', 'valores')} fuera de rango` : ''}. Toca para ver el resultado completo.`
+    ? `Calidad estimada ${r.quality.toFixed(1)} de ${CALIDAD_MAX}, gama ${r.tier.name}${nWarn ? `, ${count(nWarn, 'valor', 'valores')} fuera de rango` : ''}. Toca para ver el resultado completo.`
     : `${count(nBad, 'valor', 'valores')} por revisar. Toca para ir al primero.`;
 
   return (
@@ -347,7 +348,7 @@ export function LiveScoreBar({ a, flow }) {
             <>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
                 <Text style={{ fontFamily: F.display, fontSize: compact ? 24 : 30, color: C.white, fontVariant: ['tabular-nums'] }}>{r.quality.toFixed(1)}</Text>
-                <Text style={{ fontFamily: F.displayMd, fontSize: 14, color: C.sage }}>/ 10</Text>
+                <Text style={{ fontFamily: F.displayMd, fontSize: 14, color: C.sage }}>/ {CALIDAD_MAX}</Text>
               </View>
               <View style={{ flex: 1, gap: 7 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

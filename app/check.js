@@ -1,7 +1,7 @@
 // Autoverificación rápida: node check.js
 const assert = require('assert');
 const model = require('./src/model.json');
-const { predict } = require('./src/model-core');
+const { CALIDAD_MAX, predict } = require('./src/model-core');
 
 const red = predict(model, [7.4, 0.7, 0, 1.9, 0.076, 11, 34, 0.9978, 3.51, 0.56, 9.4]);
 const white = predict(model, [7, 0.27, 0.36, 20.7, 0.045, 45, 170, 1.001, 3, 0.45, 8.8]);
@@ -10,7 +10,13 @@ assert.strictEqual(white.isRed, 0);
 assert.ok(red.quality > 4 && red.quality < 6.5, `tinto real calidad 5, predijo ${red.quality}`);
 assert.strictEqual(white.flavor.dulzor, 'Semidulce'); // 20.7 g/L
 assert.strictEqual(red.flavor.dulzor, 'Seco');
-assert.ok(predict(model, Array(11).fill(1e6)).quality <= 10, 'la calidad se acota a 0–10');
+// La escala: 8 es lo más alto que llega un tinto en wine.csv, y la calidad nunca se sale de ella
+assert.strictEqual(CALIDAD_MAX, model.dist.red.findLastIndex(n => n > 0), 'el tope es la calificación más alta de un tinto');
+[1e6, -1e6].forEach(v => ['red', 'white'].forEach((_, r) => {
+  const { quality } = predict(model, Array(11).fill(v), r);
+  assert.ok(quality >= 0 && quality <= CALIDAD_MAX, `fuera de 0–${CALIDAD_MAX}: ${quality}`);
+}));
+assert.strictEqual(predict(model, [5, 0.1, 0.3, 2, 0.03, 30, 60, 0.99, 3.3, 1.5, 25], 1).quality, CALIDAD_MAX, 'un valor exagerado se queda en el tope');
 const { improve } = require('./src/model-core');
 const recs = improve(model, [7.4, 0.7, 0, 1.9, 0.076, 11, 34, 0.9978, 3.51, 0.56, 9.4], 1);
 assert.ok(recs.length > 0 && recs.every(r => r.gain > 0), 'un tinto de calidad 5 debe tener recomendaciones que suban la calidad');
@@ -19,16 +25,14 @@ assert.ok(!recs.some(r => r.feature === 'density' || r.feature === 'residual sug
 console.log('recs', recs.map(r => `${r.direction} ${r.feature} +${r.gain.toFixed(2)}`).join(' | '));
 const { percentile } = require('./src/model-core');
 assert.strictEqual(percentile(model, 0, 1), 0);
-assert.strictEqual(percentile(model, 10, 0), 100);
+assert.ok(percentile(model, CALIDAD_MAX, 1) >= 98 && percentile(model, CALIDAD_MAX, 0) >= 96, 'en el tope, casi todos quedan abajo');
 assert.ok(percentile(model, 6.2, 1) > percentile(model, 5.2, 1));
 assert.ok(model.cuts[0] > model.cuts[1] && model.cuts[1] > model.cuts[2], 'cortes de gama ordenados');
-const rc = predict(model, [5.5, 0.5, 0.2, 1.5, 0.06, 15, 50, 0.9945, 3.55, 0.65, 13.2]); // = PRESETS['Romanée-Conti (estimado)'] = REFERENCES en train.js
-assert.strictEqual(rc.isRed, 1);
-assert.ok(rc.quality >= 7, `entrenado como referencia de alta gama, debe predecir ≥7: ${rc.quality}`);
-assert.strictEqual(rc.tier.name, 'Premium', `Romanée-Conti estimado debe ser Premium, predijo ${rc.quality}`);
 
 // Rangos del celular: mínimo y máximo de wine.csv, y ningún ejemplo debe salir marcado
-const { PRESETS, RANGES, rangeIssue, fieldIssue } = require('./src/wine-data.js');
+const { GUIA, PRESETS, RANGES, rangeIssue, fieldIssue } = require('./src/wine-data.js');
+assert.ok(GUIA.valor > 0 && GUIA.valor <= CALIDAD_MAX, 'la guía cabe en la escala');
+assert.ok(!Object.keys(PRESETS).some(k => k.includes(GUIA.nombre)), 'la guía no es un ejemplo: ahí el modelo le daría otro número');
 const [head, ...csv] = require('fs').readFileSync(`${__dirname}/wine.csv`, 'utf8').trim().split(/\r?\n/);
 const cols = head.split(',');
 const rows = csv.map(l => l.split(',')).map(v => model.features.map(f => +v[cols.indexOf(f)])).filter(x => x.every(Number.isFinite));
@@ -41,6 +45,12 @@ assert.ok(rangeIssue('pH', 35) && rangeIssue('alcohol', 0), 'pH 35 y alcohol 0 d
 assert.strictEqual(fieldIssue('pH', '3,51'), null, 'la coma decimal es válida');
 assert.ok(fieldIssue('pH', ' ').bad && fieldIssue('pH', 'abc').bad && fieldIssue('pH', '-1').bad, 'vacío, texto y negativo impiden calcular');
 assert.strictEqual(fieldIssue('pH', '35').bad, false, 'fuera de rango sólo avisa');
+
+// El nombre de un ejemplo no contradice su resultado: "Tinto premium" es un tinto real de calidad 8 y sale Premium
+const premium = predict(model, PRESETS['Tinto premium']);
+assert.deepStrictEqual([premium.isRed, premium.tier.name], [1, 'Premium'], `"Tinto premium" sale ${premium.tier.name} (${premium.quality})`);
+const suya = csv.map(l => l.split(',')).find(v => model.features.every((f, j) => +v[cols.indexOf(f)] === PRESETS['Tinto premium'][j]));
+assert.deepStrictEqual([suya?.[cols.indexOf('type')], +suya?.[cols.indexOf('quality')]], ['red', 8], '"Tinto premium" debe estar en wine.csv con calidad 8');
 
 // Velo de las fotos del celular: opacidades válidas, sin cortes duros y fundido al color liso
 const { VEIL, veilLayers } = require('./src/photo-veil.js');
@@ -129,4 +139,4 @@ assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, variedad: 'CS' })),
 assert.ok(!sameSnapshot(abierto, analysisSnapshot({ ...foto, marcados: new Set(['sedoso']) })), 'un descriptor menos');
 assert.ok(!sameSnapshot(null, abierto) && !sameSnapshot(abierto, null), 'sin vino abierto');
 
-console.log('OK', red.quality.toFixed(2), white.quality.toFixed(2), 'RC', rc.quality.toFixed(2), rc.tier.name, '· rangos', rows.length, 'vinos');
+console.log('OK', red.quality.toFixed(2), white.quality.toFixed(2), 'Tinto premium', premium.quality.toFixed(2), '· rangos', rows.length, 'vinos');

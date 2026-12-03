@@ -9,6 +9,7 @@ import { Icon } from './components';
 import { REGLAS_FERMENTACION, TENDENCIAS, textoCurva } from './lotes-core';
 import { Aparece, Barrido, Latido, useEnVista, useSinMovimiento } from './lotes-motion';
 import { CountUp, InView } from './motion';
+import { CALIDAD_MAX } from './model-core';
 import { C, F, R } from './theme';
 
 const SECO = REGLAS_FERMENTACION.densidadSeca.valor;
@@ -248,7 +249,7 @@ export function EvolucionChart({ ev }) {
   const { ref, visto, medir } = useEnVista();
   return (
     <View ref={ref} collapsable={false} onLayout={medir} accessible accessibilityLabel={ev.texto} style={{ gap: 20 }}>
-      <Serie titulo="Calidad del laboratorio" origen="Falta un análisis de laboratorio." s={ev.calidad} ver={visto} decimales={1} unidad="/ 10" dominio={[4, 8]} guias={[4, 6, 8]} color={C.wine} />
+      <Serie titulo="Calidad del laboratorio" origen="Falta un análisis de laboratorio." s={ev.calidad} ver={visto} decimales={1} unidad={`/ ${CALIDAD_MAX}`} dominio={[4, CALIDAD_MAX]} guias={[4, 6, CALIDAD_MAX]} color={C.wine} />
       <View style={{ height: 1, backgroundColor: C.line }} />
       <Serie titulo="Probabilidad de premium en la cata" origen="Falta una ficha de cata." s={ev.premium} ver={visto} decimales={0} unidad="%" dominio={[0, 100]} guias={[0, 50, 100]} color={C.olive} />
     </View>

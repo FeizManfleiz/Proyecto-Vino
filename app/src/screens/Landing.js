@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Button, Container, Faded, H, Icon, IMG, Logo, NavBar, P, TextLink } from '../components';
 import model from '../model.json';
+import { CALIDAD_MAX } from '../model-core';
 import { CountUp, InView, Reveal } from '../motion';
 import { C, F, R, web } from '../theme';
 
@@ -39,7 +40,7 @@ const Chip = ({ label, bg, fg }) => (
 
 const FAQ = [
   ['¿Qué necesito para usarla?', 'Un análisis químico básico de laboratorio con 11 mediciones: acidez fija y volátil, ácido cítrico, azúcar residual, cloruros, SO₂ libre y total, densidad, pH, sulfatos y alcohol. Cualquier laboratorio enológico las entrega.'],
-  ['¿Qué tan precisa es?', `En vinos que el modelo nunca vio, la calificación se equivoca en promedio ±${model.metrics.mae.toFixed(2)} puntos, e identifica si es tinto o blanco con ${(model.metrics.acc * 100).toFixed(1)}% de acierto.`],
+  ['¿Qué tan precisa es?', `En vinos que el modelo nunca vio, la calificación se equivoca en promedio ±${model.metrics.mae.toFixed(2)} puntos en una escala de 0 a ${CALIDAD_MAX}, e identifica si es tinto o blanco con ${(model.metrics.acc * 100).toFixed(1)}% de acierto.`],
   ['¿Qué gano como productor?', 'Por cada vino recibes qué variables ajustar, cuántos puntos podría subir la calidad y qué procesos del viñedo y la bodega aplicar, además de un reporte PDF para compartir con tu equipo.'],
   ['¿Sustituye a un enólogo o a una cata?', 'No. Es una estimación estadística que te ayuda a priorizar; la decisión final siempre es de tu enólogo y de la cata.'],
   ['¿Dónde se guardan mis vinos?', 'Por ahora tus vinos guardados se quedan en tu propio dispositivo.'],
@@ -117,13 +118,13 @@ export default function Landing({ go }) {
             <Reveal style={{ flex: wide ? 1 : undefined, alignItems: wide ? 'flex-start' : 'center' }}>
               <H size={wide ? 56 : 38} color={C.white} style={{ textAlign: wide ? 'left' : 'center' }}>Calidad.{'\n'}Predicha.</H>
               <P color="#f3e7ea" style={{ marginTop: 16, maxWidth: 460, textAlign: wide ? 'left' : 'center' }}>
-                Una calificación del 0 al 10 calculada con 11 mediciones, y en qué lugar queda frente a {model.metrics.n.toLocaleString('es-MX')} vinos reales.
+                Una calificación del 0 al {CALIDAD_MAX} calculada con 11 mediciones, y en qué lugar queda frente a {model.metrics.n.toLocaleString('es-MX')} vinos reales.
               </P>
               <TextLink label="Crear mi cuenta" color={C.sand} onPress={() => go('signup')} />
             </Reveal>
             <Reveal delay={200} style={{ flex: wide ? 1 : undefined, alignItems: 'center' }}>
               <CountUp to={7.4} decimals={1} style={{ fontFamily: F.display, fontSize: wide ? 180 : 120, lineHeight: wide ? 190 : 130, color: C.sand }} />
-              <Text style={{ fontFamily: F.displayMd, fontSize: 22, color: C.white, letterSpacing: 4 }}>/ 10 · PREMIUM</Text>
+              <Text style={{ fontFamily: F.displayMd, fontSize: 22, color: C.white, letterSpacing: 4 }}>/ {CALIDAD_MAX} · PREMIUM</Text>
             </Reveal>
           </Container>
         </Faded>

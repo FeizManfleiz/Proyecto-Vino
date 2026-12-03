@@ -7,8 +7,10 @@ import { LOGO_COLORS } from './components';
 import { notify } from './dialogs';
 import { pdfFileName } from './mobile-logic';
 import { DESTINOS } from './decision-core';
+import { CALIDAD_MAX } from './model-core';
 import { porcentaje, resumenCata } from './sensorial-core';
 import { namedPdf, pdfFonts } from './pdf-files';
+import { GUIA } from './wine-data';
 
 const native = Platform.OS !== 'web';
 
@@ -39,7 +41,10 @@ table.t{border-collapse:collapse;width:100%}table.t td,table.t th{border:1px sol
 table.t th{background:#bec7a8;color:#20151d}tr{page-break-inside:avoid}
 .big{font-family:Oswald,Impact,sans-serif;font-size:48px;font-weight:700;color:#5e192c;margin:0}
 .rec{border-left:4px solid #d3be91;background:#f7f4ee;padding:10px 14px;margin:10px 0;page-break-inside:avoid}
-.rec b{color:#5e192c}small{color:#5c4b53}</style>
+.rec b{color:#5e192c}small{color:#5c4b53}
+.barra{position:relative;height:8px;margin:12px 0 10px;border-radius:4px;background:#e4ddd2}.barra i{display:block;height:8px;border-radius:4px;background:#5e192c}
+.barra u{position:absolute;top:-5px;width:2px;height:18px;margin-left:-1px;background:#20151d}.barra,.barra i,.barra u{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.guia{text-align:right;margin:0 0 12px}</style>
 </head><body>
 <header>${logo}<span>${esc(title).toUpperCase()}</span></header>
 <footer>LOS TRES GARCÍA · VINEYARD</footer>
@@ -99,10 +104,15 @@ const recsHtml = (recs, labels) => (recs.length
 <ul>${r.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>`).join('')
   : '<p>El vino ya está cerca del perfil de los vinos de calidad alta; no hay ajustes prioritarios.</p>');
 
+// La misma barra que en la app: la calidad de este vino y, como marca, la guía fija (no la calcula el modelo)
+const barra = q => `<div class="barra"><i style="width:${(q / CALIDAD_MAX) * 100}%"></i><u style="left:${(GUIA.valor / CALIDAD_MAX) * 100}%"></u></div>
+<p class="guia"><small>${GUIA.nombre} · ${GUIA.valor} · ${GUIA.nota}</small></p>`;
+
 export function reportBody(model, labels, values, r, recs) {
   const rows = model.features.map((f, i) => `<tr><td>${labels[f]}</td><td>${esc(values[i])}</td></tr>`).join('');
   return `<h1>Reporte de predicción</h1><small>${new Date().toLocaleString()}</small>
-<h2>Resultado</h2><p class="big">${r.quality.toFixed(1)} / 10</p>
+<h2>Resultado</h2><p class="big">${r.quality.toFixed(1)} / ${CALIDAD_MAX}</p>
+${barra(r.quality)}
 <p><b>Gama:</b> ${r.tier.name} — ${r.tier.desc}</p>
 <p><b>Tipo:</b> ${r.isRed ? 'Tinto' : 'Blanco'} (probabilidad de tinto ${(r.pRed * 100).toFixed(0)}%)</p>
 <h2>Perfil de sabor</h2><table class="t">

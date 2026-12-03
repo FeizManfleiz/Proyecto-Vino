@@ -204,11 +204,15 @@ const ej = lotesEjemplo(hoy);
 const total = ej.lotes.map(l => K.resumenLote(l, ej));
 assert.deepStrictEqual(total.map(r => r.codigo), ['CS-26-P01-TK03-PROV', 'MA-26-P04-TK05-PROV', 'SY-26-P05-TK07-PROV']);
 assert.deepStrictEqual(total.map(r => [r.fermentacion.estado, r.fermentacion.terminada, r.fermentacion.alerta]), [['normal', true, false], ['lenta', true, false], ['detenida', false, true]]);
-assert.deepStrictEqual(total.map(r => r.evolucion.calidad.tendencia), ['sube', 'baja', null]);
+assert.deepStrictEqual(total.map(r => r.evolucion.calidad.tendencia), ['sube', 'estable', null]);
+assert.deepStrictEqual(total.map(r => r.evolucion.calidad.puntos.map(p => p.v)), [[5.9, 6, 6.1, 6.2], [5.8, 5.6], []], 'los números de la demo');
 assert.deepStrictEqual(total.map(r => r.vinos.length), [4, 2, 0]);
 const tarjeta = w => decidir({ lab: labResumen(model, w.values, predict(model, w.values, w.isRed)), cata: scoreCata(sensorial, w.cata.marcados, w.cata.variedad) });
 assert.deepStrictEqual([tarjeta(total[0].ultimo).destino.id, tarjeta(total[0].ultimo).confianza], ['reserva', 'alta']);
 assert.strictEqual(tarjeta(total[1].ultimo).destino.id, 'joven');
+// P1 contra P4, la comparación de la demo
+const deParcela = id => K.resumenParcela(K.PARCELAS.find(p => p.id === id), { ...ej, destinoDe: w => tarjeta(w).destino.id });
+assert.deepStrictEqual(['P1', 'P4'].map(id => [deParcela(id).premium, deParcela(id).destinos]), [[72, { reserva: 1 }], [39, { joven: 1 }]]);
 ej.vinos.forEach(w => assert.ok(DESTINOS[tarjeta(w).destino.id] && w.ejemplo && w.lote_id && Date.parse(w.date) < hoy));
 assert.ok(ej.lotes.every(l => l.ejemplo && !K.errorLote(l, ej.lotes, hoy)));
 assert.ok(ej.lecturas.every(l => Date.parse(l.fecha) <= hoy), 'ninguna lectura en el futuro');

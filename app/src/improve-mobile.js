@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { CHIP, GUIDES } from './analysis-ui';
 import { Button, Card, Icon, IMG, Kicker, P, RIPPLE, ScoreBar, TabHeader, TIER_STYLE } from './components';
 import model from './model.json';
-import { percentile } from './model-core';
+import { CALIDAD_MAX, percentile } from './model-core';
 import { potentialGain, wineTitle } from './mobile-logic';
 import { TabDock } from './mobile-ui';
 import { useReducedMotion } from './motion';
@@ -68,13 +68,13 @@ function WineCard({ a, onOpenSim }) {
   const status = simStatus(a);
   return (
     <View style={{ ...CHIP, borderRadius: R.md, padding: 16, marginTop: 16 }}>
-      <View accessible accessibilityLabel={`Mejorando ${title}. Calidad actual ${q} de 10, gama ${r.tier.name}, ${type.toLowerCase()}.`}>
+      <View accessible accessibilityLabel={`Mejorando ${title}. Calidad actual ${q} de ${CALIDAD_MAX}, gama ${r.tier.name}, ${type.toLowerCase()}.`}>
         <Kicker color={C.sage} style={{ marginBottom: 4 }}>MEJORANDO</Kicker>
         <Text numberOfLines={1} style={{ fontFamily: F.bodySb, fontSize: 16, color: C.white }}>{title}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, marginTop: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
             <Text style={{ fontFamily: F.display, fontSize: 40, lineHeight: 50, color: C.white, fontVariant: ['tabular-nums'] }}>{q}</Text>
-            <Text style={{ fontFamily: F.displayMd, fontSize: 16, color: C.sage }}>/ 10</Text>
+            <Text style={{ fontFamily: F.displayMd, fontSize: 16, color: C.sage }}>/ {CALIDAD_MAX}</Text>
           </View>
           <View style={{ backgroundColor: tierBg, borderRadius: R.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', paddingHorizontal: 12, paddingVertical: 4 }}>
             <Text style={{ fontFamily: F.bodySb, fontSize: 13, color: tierFg }}>Gama {r.tier.name}</Text>
@@ -204,7 +204,7 @@ export function AppliedToast({ a, applied, onView, onClose }) {
 // Sólo el relleno cambia de ancho (absoluto y sin hijos), con una transición corta al marcar un ajuste.
 function CompareBar({ now, next, reduced }) {
   const fill = v => ({
-    position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, width: `${Math.max(0, Math.min(100, v * 10))}%`,
+    position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, width: `${Math.max(0, Math.min(100, (v / CALIDAD_MAX) * 100))}%`,
     transitionProperty: 'width', transitionDuration: reduced ? 0 : 200, transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
   });
   return (

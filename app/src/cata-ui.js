@@ -315,7 +315,7 @@ export function CataSummary({ r }) {
           <Text style={{ fontFamily: F.bodySb, fontSize: 14, color: fg }}>{r.nivel}</Text>
         </View>
       </View>
-      <ScoreBar value={pct / 10} />
+      <ScoreBar value={pct} max={100} />
       <Text style={{ fontFamily: F.bodySb, color: C.sand, fontSize: 15, marginTop: 14 }}>
         ≈ {r.puntos} ± {r.margenPuntos} pts de crítico, en escala de 80 a 100
       </Text>

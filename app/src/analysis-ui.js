@@ -6,11 +6,11 @@ import { Button, Card, Faded, Field, H, Icon, IMG, Kicker, Logo, P, RIPPLE, RIPP
 import model from './model.json';
 import { generarCodigo } from './lotes-core';
 import { LoteSelector } from './lotes-ui';
-import { percentile } from './model-core';
+import { CALIDAD_MAX, percentile } from './model-core';
 import { fmt, guides, reportBody } from './pdf';
 import { C, F, R, web } from './theme';
 import { wineLabel } from './wines';
-import { LABELS, PRESETS, shortLabel, unit } from './wine-data';
+import { GUIA, LABELS, PRESETS, shortLabel, unit } from './wine-data';
 
 export const TYPES = [['Auto', undefined], ['Tinto', 1], ['Blanco', 0]];
 // Niveles en orden de intensidad, para los medidores
@@ -142,6 +142,22 @@ export function SaveWineSection({ s, wide, nameProps, yearProps, note = s.note, 
   );
 }
 
+// La barra del resultado, con la guía fija: una marca y, debajo, de qué vino es. En las barras chicas no va: sin su nombre
+// sería una raya sin explicación. `apilada`: el nombre y la nota en dos renglones, para el ancho de un celular.
+export function QualityBar({ value, apilada }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ paddingVertical: 4 }}>
+        <ScoreBar value={value} />
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: `${(GUIA.valor / CALIDAD_MAX) * 100}%`, width: 2, marginLeft: -1, borderRadius: 1, backgroundColor: C.white }} />
+      </View>
+      <Text style={{ fontFamily: F.bodyMd, fontSize: 12, lineHeight: 17, color: C.sage, textAlign: 'right' }}>
+        {GUIA.nombre} · {GUIA.valor}{apilada ? '\n' : ' · '}{GUIA.nota}
+      </Text>
+    </View>
+  );
+}
+
 // Calidad estimada, perfil de sabor, maridaje y reporte PDF
 export function ResultCard({ a, pad, pdfBusy, onPdf }) {
   const { r, recs, pct } = a.live;
@@ -164,9 +180,9 @@ export function ResultCard({ a, pad, pdfBusy, onPdf }) {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 112, lineHeight: 120, color: C.white }}>{r.quality.toFixed(1)}</Text>
-            <Text style={{ fontFamily: F.displayMd, fontSize: 28, color: C.sage, marginBottom: 18 }}>/ 10</Text>
+            <Text style={{ fontFamily: F.displayMd, fontSize: 28, color: C.sage, marginBottom: 18 }}>/ {CALIDAD_MAX}</Text>
           </View>
-          <ScoreBar value={r.quality} />
+          <QualityBar value={r.quality} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
             <View style={{ backgroundColor: tierBg, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 6 }}>
               <Text style={{ fontFamily: F.bodySb, color: tierFg, fontSize: 14 }}>Gama {r.tier.name}</Text>
@@ -367,7 +383,8 @@ export function ModelNote() {
   return (
     <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted, lineHeight: 18 }}>
       Modelo entrenado con {model.metrics.n.toLocaleString('es-MX')} vinos · error medio ±{model.metrics.mae.toFixed(2)} pts · tipo {(model.metrics.acc * 100).toFixed(1)}% de acierto.
-      El perfil de sabor se deduce por reglas enológicas, no por cata.
+      El perfil de sabor se deduce por reglas enológicas, no por cata. La escala llega a {CALIDAD_MAX} porque ningún tinto de los datos pasa de {CALIDAD_MAX}.
+      {' '}{GUIA.nombre} ({GUIA.valor}) es una guía fija: no se midió ni la calcula el modelo.
     </Text>
   );
 }

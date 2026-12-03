@@ -1,7 +1,7 @@
 // Tarjeta de decisión: junta el laboratorio (predict) y la cata (scoreCata) de un vino y sugiere qué hacer con él.
 // Son reglas explícitas y editables (REGLAS), no un modelo entrenado: la tarjeta sugiere y explica, Sergio decide.
 // Lo que Sergio registra (decision en Mis vinos) servirá después para reentrenar.
-const { improve, percentile } = require('./model-core');
+const { CALIDAD_MAX, improve, percentile } = require('./model-core');
 const { porcentaje } = require('./sensorial-core');
 
 // Al cambiar una regla, sube `version`: cada decisión guardada dice con qué reglas se recomendó.
@@ -135,7 +135,7 @@ function decidir({ lab = null, cata = null } = {}, reglas = REGLAS) {
     acuerdoTexto,
     fuentes: {
       lab: lab && {
-        nivel: nl, valor: lab.quality, texto: `${lab.quality.toFixed(1)}/10 · ${lab.tier}`,
+        nivel: nl, valor: lab.quality, texto: `${lab.quality.toFixed(1)}/${CALIDAD_MAX} · ${lab.tier}`,
         luz: volatil ? LUZ.bajo : LUZ[nl],
       },
       cata: cata && {
